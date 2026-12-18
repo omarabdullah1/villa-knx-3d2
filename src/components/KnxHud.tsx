@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -28,9 +29,11 @@ import {
   Power,
   Radio,
   ScanFace,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Square,
   Sun,
   Sunset,
   Thermometer,
@@ -42,7 +45,14 @@ import {
   X,
 } from 'lucide-react';
 import { KNX_SCENES, ROOM_BOUNDS, getAlexaCommandsForRoom } from '../data/villaLayout';
+import { knxAudio } from '../three/audio';
 import type { ActiveOverlay } from '../App';
+import {
+  getSpeechRecognitionCtor,
+  resolveVoiceCommand,
+  speechErrorMessage,
+} from '../utils/alexaVoice';
+import type { SpeechRecognitionLike, VoiceLanguage } from '../utils/alexaVoice';
 import {
   AlexaCommand,
   CameraControlMode,
@@ -137,11 +147,233 @@ export const KnxHud: React.FC<KnxHudProps> = ({
   const [faceScanStatus, setFaceScanStatus] = useState<'idle' | 'scanning' | 'verified'>('idle');
   const [selectedProfile, setSelectedProfile] = useState<string>('Owner · Master');
 
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguage>('ar-EG');
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceInterim, setVoiceInterim] = useState('');
+  const [voiceHeard, setVoiceHeard] = useState('');
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceFeedback, setVoiceFeedback] = useState<{
+    kind: 'info' | 'success' | 'error';
+    title: string;
+    detail?: string;
+  } | null>(null);
+  const [voiceText, setVoiceText] = useState('');
+  const [voiceAutoStart, setVoiceAutoStart] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const activeRoomRef = useRef<RoomId>(activeRoomId);
+  activeRoomRef.current = activeRoomId;
+  const handleVoiceTextRef = useRef<(raw: string) => void>(() => {});
+  const voiceSupported = getSpeechRecognitionCtor() !== null;
+
   const activeRoom = ROOM_BOUNDS.find((r) => r.id === activeRoomId) ?? ROOM_BOUNDS[0];
   const roomState = knx.rooms[activeRoomId];
 
   const groundRooms = ROOM_BOUNDS.filter((r) => r.floor === 0);
   const firstRooms = ROOM_BOUNDS.filter((r) => r.floor === 1);
+
+  function stopVoiceListening() {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (rec) {
+      try {
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.onnomatch = null;
+        rec.abort();
+      } catch {
+        // ignore abort errors
+      }
+    }
+    setVoiceListening(false);
+    setVoiceInterim('');
+  }
+
+  function handleVoiceText(raw: string) {
+    const heard = raw.trim();
+    if (!heard) {
+      setVoiceFeedback({
+        kind: 'error',
+        title: 'لم يتم سماع أي أمر',
+        detail: 'اضغط على المايك وتحدث بوضوح.',
+      });
+      return;
+    }
+    setVoiceHeard(heard);
+    const resolved = resolveVoiceCommand(heard, activeRoomRef.current);
+    if (!resolved) {
+      setVoiceFeedback({
+        kind: 'error',
+        title: 'مش فاهم الأمر',
+        detail:
+          'جرّب: «شغلي النور» · «اقفلي الستائر» · «خلي حرارة المسبح 30» · «شغلي كل أنوار الفيلا» · "Turn on the lights"',
+      });
+      return;
+    }
+    onExecuteAlexaCommand(resolved.roomId, resolved.cmd);
+    setLastAlexaExecuted(resolved.cmd.arabicLabel);
+    const rm = ROOM_BOUNDS.find((r) => r.id === resolved.roomId);
+    const isGlobalEffect = [
+      'pool_temp',
+      'pool_heater_on',
+      'pool_heater_off',
+      'pool_status',
+      'scene_cinema',
+      'scene_welcome',
+      'scene_night',
+      'scene_away',
+      'scene_morning',
+      'elevator_gf',
+      'elevator_1f',
+      'check_sensors',
+    ].includes(resolved.cmd.effect);
+    setVoiceFeedback({
+      kind: 'success',
+      title: `تم التنفيذ: ${resolved.cmd.arabicLabel}`,
+      detail:
+        resolved.cmd.scope === 'villa' || isGlobalEffect
+          ? 'Scope: Whole Villa'
+          : rm
+          ? `Scope: ${rm.arabicName} (${rm.name})`
+          : undefined,
+    });
+  }
+  handleVoiceTextRef.current = handleVoiceText;
+
+  function startVoiceListening(langOverride?: VoiceLanguage) {
+    const Ctor = getSpeechRecognitionCtor();
+    const lang = langOverride ?? voiceLang;
+    if (!Ctor) {
+      setVoiceError(
+        'المتصفح ده مش بيدعم التعرف على الصوت. استخدم Chrome أو Edge، أو اكتب الأمر بالأسفل.'
+      );
+      return;
+    }
+    stopVoiceListening();
+    const rec = new Ctor();
+    rec.lang = lang;
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
+    let finalHandled = false;
+    setVoiceError(null);
+    setVoiceHeard('');
+    setVoiceInterim('');
+    setVoiceFeedback({
+      kind: 'info',
+      title: 'جاري الاستماع...',
+      detail: lang === 'ar-EG' ? 'اتكلم بالعربي المصري أو الإنجليزي' : 'Speak Arabic or English',
+    });
+    rec.onstart = () => setVoiceListening(true);
+    rec.onresult = (event) => {
+      let interim = '';
+      let finalText = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript ?? '';
+        if (result.isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (interim) setVoiceInterim(interim);
+      if (finalText.trim() && !finalHandled) {
+        finalHandled = true;
+        const text = finalText.trim();
+        setVoiceInterim('');
+        setVoiceListening(false);
+        try {
+          rec.stop();
+        } catch {
+          // ignore stop errors
+        }
+        handleVoiceTextRef.current(text);
+      }
+    };
+    rec.onerror = (event) => {
+      if (event.error === 'aborted') return;
+      setVoiceListening(false);
+      setVoiceInterim('');
+      setVoiceFeedback(null);
+      const msg = speechErrorMessage(event.error);
+      if (msg) setVoiceError(msg);
+    };
+    rec.onnomatch = () => {
+      setVoiceListening(false);
+      setVoiceInterim('');
+      setVoiceError('لم أتعرف على الكلام. جرّب مرة أخرى أو اكتب الأمر.');
+    };
+    rec.onend = () => {
+      setVoiceListening(false);
+      setVoiceInterim('');
+      if (recognitionRef.current === rec) recognitionRef.current = null;
+    };
+    try {
+      rec.start();
+      setVoiceListening(true);
+      knxAudio.playAlexaWake();
+    } catch {
+      setVoiceListening(false);
+      setVoiceError('تعذر بدء الاستماع. جرّب مرة أخرى.');
+    }
+  }
+
+  function handleVoiceLanguageChange(lang: VoiceLanguage) {
+    if (lang === voiceLang) return;
+    const wasListening = voiceListening;
+    stopVoiceListening();
+    setVoiceLang(lang);
+    if (wasListening) {
+      window.setTimeout(() => startVoiceListening(lang), 180);
+    }
+  }
+
+  function openAlexaWithVoice() {
+    setVoiceAutoStart(true);
+    onOpenOverlay({ type: 'alexa', roomId: activeRoomId });
+  }
+
+  function submitVoiceText(e: React.FormEvent) {
+    e.preventDefault();
+    const text = voiceText.trim();
+    if (!text) return;
+    stopVoiceListening();
+    setVoiceText('');
+    handleVoiceText(text);
+  }
+
+  useEffect(() => {
+    if (activeOverlay?.type !== 'alexa') {
+      stopVoiceListening();
+      setVoiceError(null);
+      setVoiceInterim('');
+      return;
+    }
+    if (voiceAutoStart) {
+      setVoiceAutoStart(false);
+      startVoiceListening();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOverlay, voiceAutoStart]);
+
+  useEffect(() => {
+    return () => {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      if (rec) {
+        try {
+          rec.onstart = null;
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          rec.onnomatch = null;
+          rec.abort();
+        } catch {
+          // ignore abort errors
+        }
+      }
+    };
+  }, []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4">
@@ -262,6 +494,21 @@ export const KnxHud: React.FC<KnxHudProps> = ({
           >
             <Lightbulb className="h-3.5 w-3.5" />
             {knx.activeScene === 'showcase' ? 'All Lights ON' : 'Realistic PIR'}
+          </button>
+
+          <button
+            type="button"
+            onClick={openAlexaWithVoice}
+            title="Voice command — Arabic / English"
+            aria-label="Voice command (microphone)"
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeOverlay?.type === 'alexa'
+                ? 'border-[#4CA585]/60 bg-[#4CA585]/15 text-[#8fe0c2]'
+                : 'border-white/10 bg-[#12211c] text-[#b9cdc5] hover:text-white'
+            }`}
+          >
+            <Mic className="h-3.5 w-3.5" />
+            Voice
           </button>
 
           <button
@@ -1061,16 +1308,137 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 </div>
               )}
 
-              {/* ALEXA READY VOICE COMMANDS */}
+              {/* ALEXA LIVE VOICE RECOGNITION + QUICK COMMANDS */}
               {activeOverlay.type === 'alexa' && (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
+                  <div className="space-y-2.5 rounded-xl border border-[#5D777A]/40 bg-[#0c1915] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#d7e5df]">
+                        التحدث مع Alexa · Real Voice
+                      </span>
+                      <div className="flex items-center gap-0.5 rounded-md border border-white/5 bg-[#12211c] p-0.5">
+                        {(['ar-EG', 'en-US'] as const).map((lang) => (
+                          <button
+                            key={lang}
+                            type="button"
+                            onClick={() => handleVoiceLanguageChange(lang)}
+                            className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                              voiceLang === lang
+                                ? 'bg-[#4CA585] text-[#07130f]'
+                                : 'text-[#8fa8a0] hover:text-white'
+                            }`}
+                          >
+                            {lang === 'ar-EG' ? 'AR مصري' : 'EN'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-2 py-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          voiceListening ? stopVoiceListening() : startVoiceListening()
+                        }
+                        aria-label={
+                          voiceListening ? 'Stop voice listening' : 'Start voice listening'
+                        }
+                        className={`flex h-16 w-16 items-center justify-center rounded-full border-2 transition-all cursor-pointer ${
+                          voiceListening
+                            ? 'animate-pulse border-[#6fd3ae] bg-[#4CA585]/25 text-[#8fe0c2] shadow-[0_0_0_6px_rgba(76,165,133,0.15)]'
+                            : voiceSupported
+                            ? 'border-[#7fa4a6]/50 bg-[#12211c] text-[#a6c7c8] hover:border-[#6fd3ae] hover:text-[#8fe0c2]'
+                            : 'border-white/10 bg-[#12211c] text-[#6d8a82]'
+                        }`}
+                      >
+                        {voiceListening ? (
+                          <Square className="h-6 w-6" />
+                        ) : (
+                          <Mic className="h-7 w-7" />
+                        )}
+                      </button>
+                      <p className="text-center text-[11px] font-medium text-[#d7e5df]">
+                        {voiceListening
+                          ? 'جاري الاستماع... اتكلم الآن'
+                          : voiceSupported
+                          ? `اضغط المايك واتكلم ${
+                              voiceLang === 'ar-EG' ? 'بالعربي أو الإنجليزي' : 'in English or Arabic'
+                            }`
+                          : 'التعرف الصوتي غير مدعوم في المتصفح ده — اكتب الأمر بالأسفل'}
+                      </p>
+                      {voiceListening && voiceInterim && (
+                        <p
+                          dir="auto"
+                          className="max-w-full rounded-lg bg-[#12211c] px-2.5 py-1.5 text-center text-xs text-[#c9dede]"
+                        >
+                          {voiceInterim}
+                        </p>
+                      )}
+                      {voiceHeard && (
+                        <p dir="auto" className="text-center text-[10px] text-[#6d8a82]">
+                          سمعت: <span className="text-[#a6c7c8]">"{voiceHeard}"</span>
+                        </p>
+                      )}
+                    </div>
+
+                    {voiceError && (
+                      <div className="flex items-start gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200">
+                        <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                        <span dir="auto">{voiceError}</span>
+                      </div>
+                    )}
+
+                    {voiceFeedback && (
+                      <div
+                        dir="auto"
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] leading-relaxed ${
+                          voiceFeedback.kind === 'success'
+                            ? 'border-[#4CA585]/45 bg-[#4CA585]/15 text-[#b7ecd9]'
+                            : voiceFeedback.kind === 'error'
+                            ? 'border-red-400/35 bg-red-400/10 text-red-200'
+                            : 'border-[#5D777A]/45 bg-[#5D777A]/15 text-[#c9dede]'
+                        }`}
+                      >
+                        <p className="font-semibold">{voiceFeedback.title}</p>
+                        {voiceFeedback.detail && (
+                          <p className="text-[10px] opacity-85">{voiceFeedback.detail}</p>
+                        )}
+                      </div>
+                    )}
+
+                    <form onSubmit={submitVoiceText} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={voiceText}
+                        onChange={(e) => setVoiceText(e.target.value)}
+                        placeholder="أو اكتب أمر: شغلي النور / pool 30"
+                        dir="auto"
+                        aria-label="Type Alexa command"
+                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#12211c] px-2.5 py-1.5 text-xs text-[#eef5f2] placeholder:text-[#6d8a82] focus:border-[#6fd3ae]/60 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        aria-label="Send typed command"
+                        className="flex items-center justify-center rounded-lg bg-[#5D777A] px-2.5 py-1.5 text-[#07130f] hover:bg-[#7fa4a6] cursor-pointer"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                      </button>
+                    </form>
+
+                    <p className="text-center text-[10px] leading-relaxed text-[#8fa8a0]">
+                      المكان الحالي:{' '}
+                      <span className="font-semibold text-[#b7ecd9]">{activeRoom.arabicName}</span>
+                      {' '}· قل «كل الفيلا» أو «كل الأنوار» لتطبيق الأمر على البيت كله.
+                    </p>
+                  </div>
+
                   {lastAlexaExecuted && (
                     <div className="rounded-lg border border-[#5D777A]/40 bg-[#5D777A]/15 px-3 py-1.5 text-[11px] text-[#c9dede]">
                       Executed: {lastAlexaExecuted}
                     </div>
                   )}
                   <p className="text-[11px] text-[#8fa8a0]">
-                    اختر أي أمر صوتي لتنفيذه فوراً داخل {ovRoom.arabicName} أو لتحريك الأسانسير:
+                    أو اختر أمرًا جاهزًا لتنفيذه فورًا داخل {ovRoom.arabicName} أو لتحريك الأسانسير:
                   </p>
                   <div className="space-y-1.5">
                     {alexaCmds.map((cmd) => {
