@@ -83,6 +83,9 @@ export interface GlobalKnxState {
   gasValveShut: boolean;
   outdoorCinemaOn: boolean;
   outdoorHetafeOn: boolean;
+  poolWaterTemp: number; // current pool water temperature in °C
+  poolTargetTemp: number; // heat pump setpoint in °C (18..34)
+  poolHeaterOn: boolean;
   rooms: Record<RoomId, RoomKnxState>;
 }
 
@@ -107,7 +110,8 @@ export interface HoveredInteractable {
     | 'elevator_call'
     | 'elevator_cabin'
     | 'alexa'
-    | 'sensor';
+    | 'sensor'
+    | 'pool';
   roomId: RoomId;
   label: string;
   sublabel: string;
