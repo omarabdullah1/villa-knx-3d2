@@ -452,22 +452,22 @@ export default function App() {
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-zinc-950">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#0b1411]">
       {/* Isolated WebGL Viewport Container */}
       <div ref={canvasMountRef} className="h-full w-full" />
 
       {webglError && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-zinc-950/95 p-6">
-          <div className="max-w-md rounded-2xl border border-amber-500/30 bg-zinc-900/90 p-6 text-center shadow-2xl">
-            <h1 className="mb-2 text-lg font-semibold text-amber-400">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#0b1411]/95 p-6">
+          <div className="max-w-md rounded-2xl border border-[#4CA585]/40 bg-[#12211c] p-6 text-center shadow-2xl">
+            <h1 className="mb-2 text-lg font-semibold text-[#6fd3ae]">
               3D View Unavailable
             </h1>
-            <p className="mb-3 text-sm leading-relaxed text-zinc-300">
+            <p className="mb-3 text-sm leading-relaxed text-[#b9cdc5]">
               Your browser could not start WebGL, which is required for the 3D villa view.
               Try enabling hardware acceleration or opening the app in an up-to-date Chrome,
               Edge, Firefox or Safari browser.
             </p>
-            <p className="font-mono text-xs break-words text-zinc-500">{webglError}</p>
+            <p className="font-mono text-xs break-words text-[#6d8a82]">{webglError}</p>
           </div>
         </div>
       )}

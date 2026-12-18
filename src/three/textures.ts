@@ -667,7 +667,7 @@ export class AnimatedTvScreenTexture {
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '600 18px sans-serif';
-      ctx.fillText('VILLA KNX LIVE TELEMETRY', 28, 44);
+      ctx.fillText('UPTOWN CAIRO VILLA · IGNOVA KNX', 28, 44);
       ctx.fillStyle = '#38bdf8';
       ctx.font = '500 14px monospace';
       ctx.fillText(`SOLAR: 6.4 kW  |  TEMP: 22.0°C  |  AIR: 410 PPM`, 28, 74);
