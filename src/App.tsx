@@ -143,30 +143,39 @@ export default function App() {
   const handleSetPoolTarget = useCallback(
     (temp: number) => {
       const clamped = Math.max(18, Math.min(34, Math.round(temp * 2) / 2));
-      if (Math.abs(knxRef.current.poolTargetTemp - clamped) < 0.01) return;
+      const prev = knxRef.current;
+      const sameTarget = Math.abs(prev.poolTargetTemp - clamped) < 0.01;
+      const needsHeating = Math.abs(clamped - prev.poolWaterTemp) > 0.05;
+      if (sameTarget && (prev.poolHeaterOn || !needsHeating)) return;
       knxAudio.playRelayClick(true);
-      setKnx((prev) => ({
-        ...prev,
+      setKnx((cur) => ({
+        ...cur,
         activeScene: null,
         poolTargetTemp: clamped,
-        poolHeaterOn:
-          prev.poolHeaterOn || Math.abs(clamped - prev.poolWaterTemp) > 0.05,
+        poolHeaterOn: cur.poolHeaterOn || Math.abs(clamped - cur.poolWaterTemp) > 0.05,
       }));
       pushLog('1/1/06', 'Pool Heat Pump', `Target Temperature Set to ${clamped.toFixed(1)}°C`);
     },
     [pushLog]
   );
 
+  const handleSetPoolHeater = useCallback(
+    (on: boolean) => {
+      if (knxRef.current.poolHeaterOn === on) return;
+      knxAudio.playRelayClick(on);
+      setKnx((prev) => ({
+        ...prev,
+        activeScene: null,
+        poolHeaterOn: on,
+      }));
+      pushLog('1/1/06', 'Pool Heat Pump', `Pool Heater ${on ? 'ON' : 'OFF'}`);
+    },
+    [pushLog]
+  );
+
   const handleTogglePoolHeater = useCallback(() => {
-    const next = !knxRef.current.poolHeaterOn;
-    knxAudio.playRelayClick(next);
-    setKnx((prev) => ({
-      ...prev,
-      activeScene: null,
-      poolHeaterOn: !prev.poolHeaterOn,
-    }));
-    pushLog('1/1/06', 'Pool Heat Pump', `Pool Heater ${next ? 'ON' : 'OFF'}`);
-  }, [pushLog]);
+    handleSetPoolHeater(!knxRef.current.poolHeaterOn);
+  }, [handleSetPoolHeater]);
 
   const handleUpdateRoom = useCallback(
     (roomId: RoomId, patch: Partial<RoomKnxState>, logAction?: string) => {
@@ -238,35 +247,108 @@ export default function App() {
         });
       }, 3200);
 
+      const applyVilla = (
+        effectLabel: string,
+        updater: (room: RoomKnxState) => Partial<RoomKnxState>
+      ) => {
+        setKnx((prev) => {
+          const nextRooms = { ...prev.rooms };
+          (Object.keys(nextRooms) as RoomId[]).forEach((rid) => {
+            nextRooms[rid] = { ...nextRooms[rid], ...updater(nextRooms[rid]) };
+          });
+          return { ...prev, activeScene: null, rooms: nextRooms };
+        });
+        pushLog('0/1/00', 'All Villa', `Alexa: ${effectLabel}`);
+      };
+
+      const isVilla = cmd.scope === 'villa';
+
       switch (cmd.effect) {
         case 'room_bright':
-          handleUpdateRoom(roomId, { lightOn: true, coveLedOn: true, dimmer: 100 });
+          if (isVilla) {
+            applyVilla('All Villa Lights ON', () => ({
+              lightOn: true,
+              coveLedOn: true,
+              dimmer: 100,
+            }));
+          } else {
+            handleUpdateRoom(roomId, { lightOn: true, coveLedOn: true, dimmer: 100 });
+          }
           break;
         case 'room_dim':
-          handleUpdateRoom(roomId, { lightOn: false, coveLedOn: true, dimmer: 28 });
+          if (isVilla) {
+            applyVilla('All Villa Lights Dim 28%', () => ({
+              lightOn: false,
+              coveLedOn: true,
+              dimmer: 28,
+            }));
+          } else {
+            handleUpdateRoom(roomId, { lightOn: false, coveLedOn: true, dimmer: 28 });
+          }
           break;
         case 'room_off':
-          handleUpdateRoom(roomId, { lightOn: false, coveLedOn: false, dimmer: 0 });
+          if (isVilla) {
+            applyVilla('All Villa Lights OFF', () => ({
+              lightOn: false,
+              coveLedOn: false,
+              dimmer: 0,
+            }));
+          } else {
+            handleUpdateRoom(roomId, { lightOn: false, coveLedOn: false, dimmer: 0 });
+          }
           break;
         case 'curtains_open':
           knxAudio.playCurtainMotor();
-          handleUpdateRoom(roomId, { curtainOpen: 100 });
+          if (isVilla) {
+            applyVilla('All Villa Curtains Opened', (r) =>
+              r.hasCurtain ? { curtainOpen: 100 } : {}
+            );
+          } else {
+            handleUpdateRoom(roomId, { curtainOpen: 100 });
+          }
           break;
         case 'curtains_close':
           knxAudio.playCurtainMotor();
-          handleUpdateRoom(roomId, { curtainOpen: 0 });
+          if (isVilla) {
+            applyVilla('All Villa Curtains Closed', (r) =>
+              r.hasCurtain ? { curtainOpen: 0 } : {}
+            );
+          } else {
+            handleUpdateRoom(roomId, { curtainOpen: 0 });
+          }
           break;
         case 'tv_toggle': {
-          const curTv = knxRef.current.rooms[roomId]?.tvOn ?? false;
-          handleUpdateRoom(roomId, { tvOn: !curTv });
+          if (isVilla) {
+            applyVilla(
+              cmd.desiredOn === undefined
+                ? 'All Villa TVs Toggled'
+                : `All Villa TVs ${cmd.desiredOn ? 'ON' : 'OFF'}`,
+              (r) => (r.hasTv ? { tvOn: cmd.desiredOn ?? !r.tvOn } : {})
+            );
+          } else {
+            const curTv = knxRef.current.rooms[roomId]?.tvOn ?? false;
+            handleUpdateRoom(roomId, { tvOn: cmd.desiredOn ?? !curTv });
+          }
           break;
         }
-        case 'hvac_cool':
-          handleUpdateRoom(roomId, { hvacOn: true, targetTemp: 21 });
+        case 'hvac_cool': {
+          const targetTemp = cmd.targetTemp ?? 21;
+          if (isVilla) {
+            applyVilla(`All Villa AC Cooling ${targetTemp}°C`, (r) =>
+              r.hasHvac ? { hvacOn: true, targetTemp } : {}
+            );
+          } else {
+            handleUpdateRoom(roomId, { hvacOn: true, targetTemp });
+          }
           break;
+        }
         case 'door_unlock':
           knxAudio.playLockChime(false);
           handleUpdateRoom(roomId, { doorLocked: false, doorOpen: true });
+          break;
+        case 'door_lock':
+          knxAudio.playLockChime(true);
+          handleUpdateRoom(roomId, { doorLocked: true, doorOpen: false });
           break;
         case 'check_sensors': {
           const alertActive = knxRef.current.gasWaterAlert;
@@ -279,6 +361,25 @@ export default function App() {
           }
           break;
         }
+        case 'pool_temp':
+          if (cmd.poolTemp !== undefined) handleSetPoolTarget(cmd.poolTemp);
+          break;
+        case 'pool_heater_on':
+          handleSetPoolHeater(true);
+          break;
+        case 'pool_heater_off':
+          handleSetPoolHeater(false);
+          break;
+        case 'pool_status': {
+          const cur = knxRef.current;
+          setActiveOverlay({ type: 'pool_control' });
+          pushLog(
+            '1/1/06',
+            'Pool Heat Pump',
+            `Alexa Pool Status: Water ${cur.poolWaterTemp.toFixed(1)}°C · Target ${cur.poolTargetTemp.toFixed(1)}°C · Heater ${cur.poolHeaterOn ? 'ON' : 'OFF'}`
+          );
+          break;
+        }
         case 'scene_cinema':
           handleTriggerScene('cinema');
           break;
@@ -288,6 +389,12 @@ export default function App() {
         case 'scene_night':
           handleTriggerScene('night');
           break;
+        case 'scene_away':
+          handleTriggerScene('away');
+          break;
+        case 'scene_morning':
+          handleTriggerScene('morning');
+          break;
         case 'elevator_1f':
           handleToggleElevatorFloor(1);
           break;
@@ -296,7 +403,14 @@ export default function App() {
           break;
       }
     },
-    [handleToggleElevatorFloor, handleTriggerScene, handleUpdateRoom, pushLog]
+    [
+      handleSetPoolHeater,
+      handleSetPoolTarget,
+      handleToggleElevatorFloor,
+      handleTriggerScene,
+      handleUpdateRoom,
+      pushLog,
+    ]
   );
 
   const handleInteractInWorld = useCallback(

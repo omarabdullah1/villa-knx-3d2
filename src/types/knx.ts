@@ -121,5 +121,31 @@ export interface AlexaCommand {
   id: string;
   phrase: string;
   arabicLabel: string;
-  effect: 'room_bright' | 'room_dim' | 'room_off' | 'curtains_open' | 'curtains_close' | 'tv_toggle' | 'hvac_cool' | 'scene_cinema' | 'scene_welcome' | 'scene_night' | 'door_unlock' | 'elevator_gf' | 'elevator_1f' | 'check_sensors';
+  effect:
+    | 'room_bright'
+    | 'room_dim'
+    | 'room_off'
+    | 'curtains_open'
+    | 'curtains_close'
+    | 'tv_toggle'
+    | 'hvac_cool'
+    | 'scene_cinema'
+    | 'scene_welcome'
+    | 'scene_night'
+    | 'scene_away'
+    | 'scene_morning'
+    | 'door_unlock'
+    | 'door_lock'
+    | 'elevator_gf'
+    | 'elevator_1f'
+    | 'check_sensors'
+    | 'pool_temp'
+    | 'pool_heater_on'
+    | 'pool_heater_off'
+    | 'pool_status';
+  targetTemp?: number;
+  desiredOn?: boolean;
+  poolTemp?: number;
+  /** 'villa' applies the command to the whole villa; omitted/'room' targets one room. */
+  scope?: 'room' | 'villa';
 }
