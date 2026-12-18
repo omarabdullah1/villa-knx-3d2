@@ -5,42 +5,42 @@ export const WALL_HEIGHT = 3.55;
 export const SLAB_THICKNESS = 0.35;
 
 export const ROOM_BOUNDS: RoomBounds[] = [
-  // ================= GROUND FLOOR (Floor 0) =================
+  // ================= GROUND FLOOR (Floor 0) — calibrated from as-built plans =================
   {
     id: 'living01',
     name: 'Living 01 (Main Lounge)',
     arabicName: 'ليفنج 01 الرئيسية',
     floor: 0,
-    minX: -10.5,
-    maxX: -4.2,
-    minZ: -8.5,
-    maxZ: 0.2,
-    cameraPreset: { pos: [-4.8, 2.3, -2.0], lookAt: [-9.2, 1.2, -5.8] },
-    walkSpawn: [-5.6, 0, -4.5],
+    minX: -8.2,
+    maxX: -3.9,
+    minZ: -8.45,
+    maxZ: -0.25,
+    cameraPreset: { pos: [-4.9, 2.3, -2.2], lookAt: [-8.6, 1.2, -5.6] },
+    walkSpawn: [-4.6, 0, -2.8],
   },
   {
     id: 'living02',
     name: 'Living 02 (Reception)',
     arabicName: 'ليفنج 02 الاستقبال',
     floor: 0,
-    minX: -4.2,
-    maxX: 3.2,
-    minZ: -8.5,
-    maxZ: -2.1,
-    cameraPreset: { pos: [-0.6, 2.3, -2.4], lookAt: [-0.6, 1.1, -7.2] },
-    walkSpawn: [-0.6, 0, -5.0],
+    minX: -3.9,
+    maxX: 3.99,
+    minZ: -8.45,
+    maxZ: -3.45,
+    cameraPreset: { pos: [-0.4, 2.3, -3.0], lookAt: [-0.4, 1.1, -7.2] },
+    walkSpawn: [0.4, 0, -2.9],
   },
   {
     id: 'dining',
     name: 'Formal Dining',
     arabicName: 'غرفة الطعام',
     floor: 0,
-    minX: 3.2,
-    maxX: 8.8,
-    minZ: -8.5,
-    maxZ: -2.1,
-    cameraPreset: { pos: [3.4, 2.3, -2.5], lookAt: [6.0, 1.1, -5.6] },
-    walkSpawn: [4.2, 0, -5.5],
+    minX: 3.99,
+    maxX: 7.8,
+    minZ: -8.45,
+    maxZ: -3.45,
+    cameraPreset: { pos: [4.4, 2.3, -3.6], lookAt: [6.2, 1.1, -5.9] },
+    walkSpawn: [7.1, 0, -4.1],
   },
   {
     id: 'outdoor_cinema',
@@ -59,158 +59,160 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     name: 'Main Foyer & Elevator',
     arabicName: 'المدخل والمصعد',
     floor: 0,
-    minX: -4.2,
-    maxX: 1.05,
-    minZ: -2.1,
-    maxZ: 6.2,
-    cameraPreset: { pos: [-0.6, 2.4, 5.2], lookAt: [-0.6, 1.5, -2.5] },
-    walkSpawn: [-0.6, 0, 4.4],
+    minX: -0.95,
+    maxX: 1.73,
+    minZ: 0.19,
+    maxZ: 4.96,
+    cameraPreset: { pos: [0.4, 2.4, 4.5], lookAt: [0.4, 1.5, -1.0] },
+    walkSpawn: [0.65, 0, 3.9],
   },
   {
     id: 'breakfast',
     name: 'Breakfast Nook',
     arabicName: 'ركن الإفطار',
     floor: 0,
-    minX: 1.05,
-    maxX: 4.8,
-    minZ: 1.45,
-    maxZ: 3.6,
-    cameraPreset: { pos: [1.6, 2.2, 2.6], lookAt: [3.5, 1.0, 2.5] },
-    walkSpawn: [2.8, 0, 2.5],
+    minX: 4.35,
+    maxX: 7.8,
+    minZ: -0.5,
+    maxZ: 0.19,
+    cameraPreset: { pos: [5.1, 2.2, -0.7], lookAt: [6.2, 1.0, -2.7] },
+    walkSpawn: [5.9, 0, -0.1],
   },
   {
     id: 'kitchen',
     name: 'Show Kitchen & Island',
     arabicName: 'المطبخ والجزيرة',
     floor: 0,
-    minX: 4.8,
-    maxX: 8.8,
-    minZ: -2.1,
-    maxZ: 3.6,
-    cameraPreset: { pos: [5.4, 2.3, 2.9], lookAt: [7.2, 1.0, 0.2] },
-    walkSpawn: [6.0, 0, 1.6],
+    minX: 4.35,
+    maxX: 7.8,
+    minZ: -3.45,
+    maxZ: -0.5,
+    cameraPreset: { pos: [5.1, 2.3, -0.9], lookAt: [6.0, 1.0, -2.0] },
+    walkSpawn: [5.65, 0, -0.8],
   },
   {
     id: 'guest_bed',
     name: 'Guest Bedroom',
     arabicName: 'غرفة الضيوف',
     floor: 0,
-    minX: -10.5,
-    maxX: -4.2,
-    minZ: 0.2,
-    maxZ: 6.2,
-    cameraPreset: { pos: [-5.6, 2.2, 1.4], lookAt: [-9.0, 1.0, 3.8] },
-    walkSpawn: [-7.2, 0, 3.4],
+    minX: -7.9,
+    maxX: -3.75,
+    minZ: -0.09,
+    maxZ: 4.2,
+    cameraPreset: { pos: [-5.4, 2.3, 3.9], lookAt: [-7.4, 1.0, 2.4] },
+    walkSpawn: [-5.75, 0, 3.8],
   },
   {
     id: 'guest_bath',
     name: 'Guest Bath & Powder',
     arabicName: 'حمام الضيوف',
     floor: 0,
-    minX: -4.2,
-    maxX: -2.0,
-    minZ: 2.4,
-    maxZ: 6.0,
-    cameraPreset: { pos: [-2.4, 2.2, 2.8], lookAt: [-3.8, 1.0, 4.8] },
-    walkSpawn: [-3.2, 0, 3.8],
+    minX: -5.46,
+    maxX: -1.09,
+    minZ: 1.15,
+    maxZ: 4.85,
+    cameraPreset: { pos: [-2.9, 2.2, 1.5], lookAt: [-1.4, 1.05, 2.65] },
+    walkSpawn: [-2.85, 0, 2.0],
   },
   {
     id: 'staff_wing',
     name: 'Service, KNX Elec & Staff',
     arabicName: 'غرفة الكهرباء والخدمات',
     floor: 0,
-    minX: 1.05,
-    maxX: 8.8,
-    minZ: 3.6,
-    maxZ: 8.5,
-    cameraPreset: { pos: [3.2, 2.2, 4.2], lookAt: [6.5, 1.1, 6.5] },
-    walkSpawn: [3.8, 0, 5.2],
+    minX: 1.73,
+    maxX: 8.0,
+    minZ: 0.19,
+    maxZ: 9.25,
+    cameraPreset: { pos: [3.35, 2.0, 3.1], lookAt: [2.45, 1.25, 4.55] },
+    walkSpawn: [3.35, 0, 3.1],
   },
 
-  // ================= FIRST FLOOR (Floor 1 · HSD 78-Page Interior Plan) =================
+  // ================= FIRST FLOOR (Floor 1) — aligned to as-built FF plan =================
   {
     id: 'upper_hall',
     name: 'Upper Gallery & Stairs',
     arabicName: 'البهو العلوي والسلم والمصعد',
     floor: 1,
-    minX: -4.2,
-    maxX: 4.75,
-    minZ: -2.05,
-    maxZ: 1.45,
-    cameraPreset: { pos: [-1.4, 6.1, 1.2], lookAt: [1.8, 4.9, -0.6] },
-    walkSpawn: [-0.8, FLOOR_HEIGHT, 0.2],
+    minX: -3.4,
+    maxX: 4.06,
+    minZ: -3.45,
+    maxZ: 0.3,
+    cameraPreset: { pos: [-1.9, 6.15, -2.75], lookAt: [2.8, 4.7, -1.35] },
+    walkSpawn: [-1.6, FLOOR_HEIGHT, -2.5],
   },
   {
     id: 'alessandro_bed',
     name: "Alessandro's Suite & Bath",
     arabicName: 'جناح أليساندرو والحمام والملابس',
     floor: 1,
-    minX: -4.2,
-    maxX: -0.1,
-    minZ: -8.5,
-    maxZ: -2.05,
-    cameraPreset: { pos: [-3.5, 6.1, -3.2], lookAt: [-1.2, 4.8, -5.8] },
-    walkSpawn: [-2.4, FLOOR_HEIGHT, -5.2],
+    // Main bedroom + NW dressing/bath wing (detectRoomAtPosition covers the NW wing extension)
+    minX: -3.98,
+    maxX: -0.2,
+    minZ: -8.45,
+    maxZ: -3.65,
+    cameraPreset: { pos: [-0.55, 6.15, -3.85], lookAt: [-3.0, 4.6, -6.85] },
+    walkSpawn: [-1.45, FLOOR_HEIGHT, -4.3],
   },
   {
     id: 'family_living',
     name: 'Family Living & North Balcony',
     arabicName: 'صالة المعيشة العلوية والبلكونة',
     floor: 1,
-    minX: -0.1,
-    maxX: 4.2,
-    minZ: -10.3,
-    maxZ: -2.05,
-    cameraPreset: { pos: [0.4, 6.1, -2.8], lookAt: [2.4, 4.8, -6.8] },
-    walkSpawn: [1.8, FLOOR_HEIGHT, -4.6],
+    // Open living zone (balcony detected separately in detectRoomAtPosition)
+    minX: -0.2,
+    maxX: 4.06,
+    minZ: -8.45,
+    maxZ: -3.58,
+    cameraPreset: { pos: [3.55, 6.15, -3.95], lookAt: [0.25, 4.6, -7.35] },
+    walkSpawn: [1.4, FLOOR_HEIGHT, -4.35],
   },
   {
     id: 'master_bed',
     name: 'Master Bedroom Suite',
     arabicName: 'غرفة النوم الرئيسية',
     floor: 1,
-    minX: 4.2,
-    maxX: 8.8,
-    minZ: -6.8,
-    maxZ: -3.3,
-    cameraPreset: { pos: [4.6, 6.1, -3.8], lookAt: [6.8, 4.8, -5.8] },
-    walkSpawn: [6.4, FLOOR_HEIGHT, -4.2],
+    minX: 4.06,
+    maxX: 7.87,
+    minZ: -6.77,
+    maxZ: 0.8,
+    cameraPreset: { pos: [6.3, 6.2, 0.35], lookAt: [6.15, 4.85, -5.1] },
+    walkSpawn: [6.0, FLOOR_HEIGHT, -3.25],
   },
   {
     id: 'master_bath',
     name: 'Master Dressing & Spa Bath',
     arabicName: 'الملابس والحمام الرئيسي',
     floor: 1,
-    minX: 4.5,
-    maxX: 8.8,
-    minZ: -3.3,
-    maxZ: 5.8,
-    cameraPreset: { pos: [5.0, 6.1, 1.8], lookAt: [7.5, 4.7, 3.8] },
-    walkSpawn: [6.6, FLOOR_HEIGHT, 0.2],
+    minX: 4.42,
+    maxX: 7.73,
+    minZ: 0.88,
+    maxZ: 4.2,
+    cameraPreset: { pos: [4.75, 6.15, 3.95], lookAt: [7.45, 4.2, 1.05] },
+    walkSpawn: [5.25, FLOOR_HEIGHT, 1.35],
   },
   {
     id: 'rossella_bed',
-    name: "Rossella's Suite & Bath",
-    arabicName: 'جناح روسيلا والحمام',
+    name: "Rossella's Suite",
+    arabicName: 'جناح روسيلا',
     floor: 1,
-    minX: -10.5,
-    maxX: -4.2,
-    minZ: -2.2,
-    maxZ: 5.4,
-    cameraPreset: { pos: [-5.0, 6.1, -0.8], lookAt: [-8.4, 4.8, 2.2] },
-    walkSpawn: [-5.8, FLOOR_HEIGHT, -0.8],
+    minX: -7.7,
+    maxX: -3.7,
+    minZ: -3.05,
+    maxZ: 2.5,
+    cameraPreset: { pos: [-4.4, 6.1, -2.4], lookAt: [-7.2, 4.8, 0.8] },
+    walkSpawn: [-4.35, FLOOR_HEIGHT, -2.2],
   },
   {
     id: 'rebecca_bed',
     name: "Rebecca's Suite & Bath",
     arabicName: 'جناح ريبيكا والحمام والبلكونة',
     floor: 1,
-    minX: -4.2,
-    maxX: 4.5,
-    minZ: 1.45,
-    maxZ: 6.2,
-    cameraPreset: { pos: [-3.4, 6.1, 2.0], lookAt: [-0.4, 4.8, 3.8] },
-    walkSpawn: [-1.95, FLOOR_HEIGHT, 2.3],
+    minX: -3.35,
+    maxX: 4.17,
+    minZ: 0.3,
+    maxZ: 4.45,
+    cameraPreset: { pos: [-3.05, 7.15, 0.65], lookAt: [-1.6, 4.3, 3.35] },
+    walkSpawn: [-1.7, FLOOR_HEIGHT, 0.73],
   },
 ];
 
@@ -256,7 +258,7 @@ export function createInitialKnxState(): GlobalKnxState {
       living02: makeRoomState({ lightOn: false, coveLedOn: true, hasCurtain: true, hasAlexa: true, dimmer: 55, airQualityPpm: 410 }),
       dining: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasHvac: true, hasAlexa: true, dimmer: 80 }),
       outdoor_cinema: makeRoomState({ lightOn: false, coveLedOn: false, hasTv: true, tvOn: false, dimmer: 70 }),
-      foyer: makeRoomState({ lightOn: true, coveLedOn: true, hasLock: true, doorLocked: false, doorOpen: false, hasAlexa: true, dimmer: 82 }),
+      foyer: makeRoomState({ lightOn: true, coveLedOn: true, hasLock: true, doorLocked: true, doorOpen: false, hasAlexa: true, dimmer: 82 }),
       breakfast: makeRoomState({ lightOn: false, coveLedOn: false, hasAlexa: true, dimmer: 75 }),
       kitchen: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasHvac: true, hasLock: true, dimmer: 90 }),
       guest_bed: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasTv: true, hasHvac: true, hasLock: true, hasAlexa: true, dimmer: 68 }),
@@ -456,14 +458,43 @@ export const KNX_SCENES: KnxSceneDefinition[] = [
 
 export function detectRoomAtPosition(x: number, y: number, z: number): RoomBounds | null {
   const floor: 0 | 1 = y >= 2.2 ? 1 : 0;
-  // Alessandro's NW Dressing & Ensuite Bathroom wing maps cleanly to alessandro_bed
-  if (floor === 1 && x >= -10.5 && x < -4.2 && z >= -6.8 && z < -2.2) {
-    return ROOM_BOUNDS.find((r) => r.id === 'alessandro_bed') ?? null;
+  const find = (id: RoomId) => ROOM_BOUNDS.find((r) => r.id === id) ?? null;
+
+  if (floor === 0) {
+    // Open-plan south extension of Living 02 wrapping the stairwell front
+    if (x >= -3.75 && x <= 4.05 && z >= -3.45 && z < 0.19) {
+      if (x < 4.3) return find('living02');
+    }
+    // Guest suite vestibule + guest corridor
+    if (x >= -3.75 && x < -1.09 && z >= 0.19 && z <= 4.85) {
+      if (x < -3.3) return find('guest_bed');
+      return find('guest_bath');
+    }
   }
-  // Ensure upper_hall vs master_bath boundary at x=4.75 stays crisp
-  if (floor === 1 && x >= 4.75 && x <= 8.8 && z >= -3.3 && z <= 5.8) {
-    return ROOM_BOUNDS.find((r) => r.id === 'master_bath') ?? null;
+
+  if (floor === 1) {
+    // Alessandro's NW dressing & bath wing (west of bedroom box, down to shared wall Z=5.335)
+    if (x >= -7.9 && x < -3.98 && z >= -6.8 && z <= -3.1) {
+      return find('alessandro_bed');
+    }
+    // Family Living north balcony (outside the living room box)
+    if (x >= -0.8 && x <= 3.85 && z >= -10.4 && z < -8.4) {
+      return find('family_living');
+    }
+    // Rossella suite vestibule (west of lift-lobby door at X=5.78)
+    if (x >= -3.6 && x <= -2.42 && z >= -3.1 && z <= -1.4) {
+      return find('rossella_bed');
+    }
+    // Rossella open-air loggia recess deck
+    if (x >= -6.5 && x <= -3.5 && z > 2.5 && z <= 3.97) {
+      return find('rossella_bed');
+    }
+    // Stairwell / lift lobby always belongs to upper hall
+    if (x >= 1.74 && x <= 4.06 && z >= -3.45 && z <= 0.25) {
+      return find('upper_hall');
+    }
   }
+
   for (const room of ROOM_BOUNDS) {
     if (
       room.floor === floor &&

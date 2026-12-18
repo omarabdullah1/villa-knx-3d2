@@ -144,34 +144,46 @@ export const KnxHud: React.FC<KnxHudProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div
           className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-white/10 px-4 py-2.5 shadow-xl"
-          style={{ backgroundColor: 'rgba(12, 14, 19, 0.90)' }}
+          style={{ backgroundColor: 'rgba(11, 24, 20, 0.92)' }}
         >
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold tracking-tight text-zinc-100 whitespace-nowrap">
-              Villa KNX 3D
-            </span>
-            <div className="flex items-center gap-1.5 text-xs text-zinc-400 whitespace-nowrap">
-              <span>{activeRoom.name}</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-amber-400/90">{activeRoom.arabicName}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">
-                {playerFloor === 0 ? 'GF' : '1F'}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center rounded-lg bg-white px-2.5 py-1.5 shadow-md ring-1 ring-black/5">
+              <img
+                src="/ignova-logo.svg"
+                alt="IGNOVA Systems Integration"
+                className="h-[18px] w-auto"
+              />
+            </div>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8fe0c2] whitespace-nowrap">
+                Powered by IGNOVA Systems Integration
               </span>
+              <span className="text-sm font-bold tracking-tight text-[#eef5f2] whitespace-nowrap">
+                UPTOWN CAIRO VILLA PROJECT
+              </span>
+              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#8fa8a0] whitespace-nowrap">
+                <span>{activeRoom.name}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#6fd3ae]/90">{activeRoom.arabicName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  {playerFloor === 0 ? 'GF' : '1F'}
+                </span>
+              </div>
             </div>
           </div>
 
           <div className="h-7 w-px bg-white/10 hidden sm:block" />
 
           {/* Camera Control Mode Switch */}
-          <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-1 border border-white/5">
+          <div className="flex items-center gap-1 rounded-lg bg-[#12211c] p-1 border border-white/5">
             <button
               type="button"
               onClick={() => onChangeControlMode('walk')}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 controlMode === 'walk'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-300 hover:text-white'
+                  ? 'bg-[#4CA585] text-[#07130f]'
+                  : 'text-[#b9cdc5] hover:text-white'
               }`}
             >
               <Footprints className="h-3.5 w-3.5" />
@@ -182,8 +194,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               onClick={() => onChangeControlMode('orbit')}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 controlMode === 'orbit'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-300 hover:text-white'
+                  ? 'bg-[#4CA585] text-[#07130f]'
+                  : 'text-[#b9cdc5] hover:text-white'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
@@ -193,7 +205,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
 
           {/* Floor Cutaway selector (visible in 3D Orbit mode) */}
           {controlMode === 'orbit' && (
-            <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-1 border border-white/5">
+            <div className="flex items-center gap-1 rounded-lg bg-[#12211c] p-1 border border-white/5">
               {(
                 [
                   ['both', 'All'],
@@ -207,8 +219,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   onClick={() => onChangeFloorView(val)}
                   className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     floorView === val
-                      ? 'bg-zinc-700 text-white'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[#27443a] text-white'
+                      : 'text-[#8fa8a0] hover:text-[#d7e5df]'
                   }`}
                 >
                   {label}
@@ -223,8 +235,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               onClick={() => setShowWalkPad((v) => !v)}
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 showWalkPad
-                  ? 'border-amber-500/60 bg-amber-500/15 text-amber-300'
-                  : 'border-white/10 bg-zinc-900 text-zinc-300 hover:text-white'
+                  ? 'border-[#4CA585]/60 bg-[#4CA585]/15 text-[#8fe0c2]'
+                  : 'border-white/10 bg-[#12211c] text-[#b9cdc5] hover:text-white'
               }`}
             >
               Touch Pad
@@ -239,8 +251,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             title="Switch between Realistic PIR Entry and All Lights ON"
             className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               knx.activeScene === 'showcase'
-                ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-                : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                ? 'border-[#6fd3ae]/60 bg-[#4CA585]/20 text-[#b7ecd9]'
+                : 'border-[#4CA585]/40 bg-[#4CA585]/15 text-[#8fe0c2]'
             }`}
           >
             <Lightbulb className="h-3.5 w-3.5" />
@@ -251,12 +263,12 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             type="button"
             onClick={onToggleAudio}
             title={audioEnabled ? 'Mute KNX Sound' : 'Enable KNX Sound'}
-            className="rounded-lg border border-white/10 bg-zinc-900 p-2 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            className="rounded-lg border border-white/10 bg-[#12211c] p-2 text-[#b9cdc5] hover:text-white transition-colors cursor-pointer"
           >
             {audioEnabled ? (
               <Volume2 className="h-3.5 w-3.5" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5 text-zinc-500" />
+              <VolumeX className="h-3.5 w-3.5 text-[#6d8a82]" />
             )}
           </button>
         </div>
@@ -290,7 +302,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
         <div className="pointer-events-none fixed inset-0 flex items-center justify-center">
           <div
             className={`h-1.5 w-1.5 rounded-full transition-transform ${
-              hoveredItem ? 'scale-150 bg-amber-400' : 'bg-white/45'
+              hoveredItem ? 'scale-150 bg-[#6fd3ae]' : 'bg-white/45'
             }`}
           />
         </div>
@@ -299,14 +311,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
       {controlMode === 'walk' && showWalkPad && (
         <div
           className="pointer-events-auto fixed bottom-36 right-5 flex flex-col items-center gap-1.5 rounded-xl border border-white/10 p-2.5"
-          style={{ backgroundColor: 'rgba(12, 14, 19, 0.90)' }}
+          style={{ backgroundColor: 'rgba(11, 24, 20, 0.92)' }}
         >
           <button
             type="button"
             onPointerDown={() => onVirtualMove(0, 1)}
             onPointerUp={() => onVirtualMove(0, 0)}
             onPointerLeave={() => onVirtualMove(0, 0)}
-            className="rounded-lg bg-zinc-800 p-2.5 text-zinc-200 active:bg-amber-500 active:text-zinc-950 cursor-pointer"
+            className="rounded-lg bg-[#1a2f28] p-2.5 text-[#d7e5df] active:bg-[#4CA585] active:text-[#07130f] cursor-pointer"
           >
             <ArrowUp className="h-4 w-4" />
           </button>
@@ -314,7 +326,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             <button
               type="button"
               onPointerDown={() => onTurnStep(0.35)}
-              className="rounded-lg bg-zinc-800 p-2.5 text-zinc-200 active:bg-amber-500 active:text-zinc-950 cursor-pointer"
+              className="rounded-lg bg-[#1a2f28] p-2.5 text-[#d7e5df] active:bg-[#4CA585] active:text-[#07130f] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -323,19 +335,19 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               onPointerDown={() => onVirtualMove(0, -1)}
               onPointerUp={() => onVirtualMove(0, 0)}
               onPointerLeave={() => onVirtualMove(0, 0)}
-              className="rounded-lg bg-zinc-800 p-2.5 text-zinc-200 active:bg-amber-500 active:text-zinc-950 cursor-pointer"
+              className="rounded-lg bg-[#1a2f28] p-2.5 text-[#d7e5df] active:bg-[#4CA585] active:text-[#07130f] cursor-pointer"
             >
               <ArrowDown className="h-4 w-4" />
             </button>
             <button
               type="button"
               onPointerDown={() => onTurnStep(-0.35)}
-              className="rounded-lg bg-zinc-800 p-2.5 text-zinc-200 active:bg-amber-500 active:text-zinc-950 cursor-pointer"
+              className="rounded-lg bg-[#1a2f28] p-2.5 text-[#d7e5df] active:bg-[#4CA585] active:text-[#07130f] cursor-pointer"
             >
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          <span className="text-[11px] text-zinc-400">WASD + Drag Look</span>
+          <span className="text-[11px] text-[#8fa8a0]">WASD + Drag Look</span>
         </div>
       )}
 
@@ -357,25 +369,25 @@ export const KnxHud: React.FC<KnxHudProps> = ({
 
           return (
             <div
-              className="pointer-events-auto fixed top-20 right-4 z-20 w-[390px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-14rem)] overflow-y-auto rounded-2xl border border-amber-400/35 p-4 shadow-2xl"
-              style={{ backgroundColor: 'rgba(12, 14, 19, 0.95)' }}
+              className="pointer-events-auto fixed top-20 right-4 z-20 w-[390px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-14rem)] overflow-y-auto rounded-2xl border border-[#6fd3ae]/35 p-4 shadow-2xl"
+              style={{ backgroundColor: 'rgba(11, 24, 20, 0.95)' }}
             >
               {/* Overlay Header */}
               <div className="mb-3 flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4CA585]/15 text-[#6fd3ae] border border-[#4CA585]/30">
                     {activeOverlay.type === 'knx_panel' ? (
                       <Monitor className="h-4 w-4" />
                     ) : activeOverlay.type === 'hvac_dial' ? (
-                      <Thermometer className="h-4 w-4 text-emerald-400" />
+                      <Thermometer className="h-4 w-4 text-[#6fd3ae]" />
                     ) : activeOverlay.type === 'face_id' ? (
-                      <ScanFace className="h-4 w-4 text-sky-400" />
+                      <ScanFace className="h-4 w-4 text-[#7fa4a6]" />
                     ) : (
-                      <Mic className="h-4 w-4 text-cyan-400" />
+                      <Mic className="h-4 w-4 text-[#7fa4a6]" />
                     )}
                   </div>
                   <div>
-                    <h3 className="text-xs font-semibold text-zinc-100">
+                    <h3 className="text-xs font-semibold text-[#eef5f2]">
                       {activeOverlay.type === 'knx_panel'
                         ? 'شاشة التحكم KNX Touch Screen'
                         : activeOverlay.type === 'hvac_dial'
@@ -384,7 +396,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         ? 'نظام التعرف على الوجه · Face Detection'
                         : 'أوامر أليكسا الجاهزة · Alexa Voice'}
                     </h3>
-                    <p className="text-[11px] text-amber-300/90">
+                    <p className="text-[11px] text-[#8fe0c2]/90">
                       {ovRoom.name} · {ovRoom.arabicName}
                     </p>
                   </div>
@@ -392,7 +404,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 <button
                   type="button"
                   onClick={onCloseOverlay}
-                  className="rounded-lg bg-zinc-800 p-1.5 text-zinc-400 hover:bg-zinc-700 hover:text-white cursor-pointer"
+                  className="rounded-lg bg-[#1a2f28] p-1.5 text-[#8fa8a0] hover:bg-[#27443a] hover:text-white cursor-pointer"
                   aria-label="Close panel"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -404,17 +416,17 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 <div className="space-y-3">
                   {/* 0. KNX 6-Tile Quick Touch Interface (Matches Glass Wall Panel Photo) */}
                   <div
-                    className="rounded-xl border border-sky-400/20 p-3 shadow-inner"
+                    className="rounded-xl border border-[#7fa4a6]/20 p-3 shadow-inner"
                     style={{
                       background:
-                        'linear-gradient(155deg, rgba(16,28,46,0.98) 0%, rgba(9,16,29,0.98) 100%)',
+                        'linear-gradient(155deg, rgba(18,34,28,0.98) 0%, rgba(8,18,15,0.98) 100%)',
                     }}
                   >
                     <div className="mb-2 flex items-center justify-between text-[11px] text-slate-300">
                       <span className="font-semibold tracking-tight text-white">
                         {ovRoom.name}
                       </span>
-                      <span className="font-mono text-[10px] text-sky-300/80">
+                      <span className="font-mono text-[10px] text-[#a6c7c8]/80">
                         KNX GLASS 6-KEY
                       </span>
                     </div>
@@ -425,7 +437,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         onClick={() => onTriggerScene('away')}
                         className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           knx.activeScene === 'away'
-                            ? 'border-sky-400/60 bg-sky-500/20 text-white'
+                            ? 'border-[#7fa4a6]/60 bg-[#5D777A]/20 text-white'
                             : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                         }`}
                       >
@@ -438,7 +450,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         onClick={() => onTriggerScene('welcome')}
                         className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           knx.activeScene === 'welcome'
-                            ? 'border-sky-400/60 bg-sky-500/20 text-white'
+                            ? 'border-[#7fa4a6]/60 bg-[#5D777A]/20 text-white'
                             : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                         }`}
                       >
@@ -462,7 +474,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             }
                             className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                               bathOn
-                                ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                                ? 'border-[#6fd3ae]/60 bg-[#4CA585]/20 text-[#b7ecd9]'
                                 : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                             }`}
                           >
@@ -488,7 +500,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           !ovState.lightOn && ovState.coveLedOn && ovState.dimmer <= 45
-                            ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                            ? 'border-[#6fd3ae]/60 bg-[#4CA585]/20 text-[#b7ecd9]'
                             : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                         }`}
                       >
@@ -507,7 +519,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           ovState.lightOn
-                            ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-300'
+                            ? 'border-[#6fd3ae]/70 bg-[#4CA585]/20 text-[#8fe0c2]'
                             : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                         }`}
                       >
@@ -526,7 +538,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           ovState.coveLedOn
-                            ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                            ? 'border-[#6fd3ae]/60 bg-[#4CA585]/20 text-[#b7ecd9]'
                             : 'border-white/10 bg-slate-800/45 text-slate-200 hover:bg-slate-700/50'
                         }`}
                       >
@@ -548,10 +560,10 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   {/* 1. Room Lights */}
-                  <div className="rounded-xl border border-white/5 bg-zinc-900/90 p-3 space-y-2">
+                  <div className="rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                        <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
+                        <Lightbulb className="h-3.5 w-3.5 text-[#6fd3ae]" />
                         إضاءة الغرفة · Room Lights
                       </span>
                       <button
@@ -565,14 +577,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                           ovState.lightOn
-                            ? 'bg-amber-500 text-zinc-950'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#4CA585] text-[#07130f]'
+                            : 'bg-[#1a2f28] text-[#8fa8a0]'
                         }`}
                       >
                         {ovState.lightOn ? 'ON' : 'OFF'}
                       </button>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                    <div className="flex items-center gap-2 text-[11px] text-[#8fa8a0]">
                       <span>Dimmer</span>
                       <input
                         type="range"
@@ -587,7 +599,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className="knx-slider flex-1"
                       />
-                      <span className="font-mono tabular-nums text-zinc-200 w-9 text-right">
+                      <span className="font-mono tabular-nums text-[#d7e5df] w-9 text-right">
                         {ovState.dimmer}%
                       </span>
                     </div>
@@ -599,8 +611,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex-1 rounded py-1 text-[11px] font-medium cursor-pointer ${
                           ovState.coveLedOn
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
+                            : 'bg-[#1a2f28] text-[#8fa8a0]'
                         }`}
                       >
                         Cove LED {ovState.coveLedOn ? 'ON' : 'OFF'}
@@ -612,8 +624,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() => onUpdateRoom(ovRoom.id, { colorTemp: k }, `${k}K Light`)}
                           className={`rounded px-2 py-1 font-mono text-[11px] cursor-pointer ${
                             Math.abs(ovState.colorTemp - k) < 400
-                              ? 'bg-zinc-700 text-white'
-                              : 'bg-zinc-800 text-zinc-400'
+                              ? 'bg-[#27443a] text-white'
+                              : 'bg-[#1a2f28] text-[#8fa8a0]'
                           }`}
                         >
                           {k}K
@@ -623,13 +635,13 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   {/* 2. Shutters / Curtains */}
-                  <div className="rounded-xl border border-white/5 bg-zinc-900/90 p-3 space-y-2">
+                  <div className="rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                        <Blinds className="h-3.5 w-3.5 text-sky-400" />
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
+                        <Blinds className="h-3.5 w-3.5 text-[#7fa4a6]" />
                         الشاترات والستائر · Shutters
                       </span>
-                      <span className="font-mono text-xs tabular-nums text-sky-300">
+                      <span className="font-mono text-xs tabular-nums text-[#a6c7c8]">
                         {ovState.hasCurtain ? `${ovState.curtainOpen}%` : 'No Window'}
                       </span>
                     </div>
@@ -663,8 +675,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                               }
                               className={`flex-1 rounded py-1 text-[11px] font-medium cursor-pointer ${
                                 Math.abs(ovState.curtainOpen - Number(val)) < 10
-                                  ? 'bg-sky-500/25 text-sky-300 border border-sky-500/40'
-                                  : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                                  ? 'bg-[#5D777A]/25 text-[#a6c7c8] border border-[#5D777A]/40'
+                                  : 'bg-[#1a2f28] text-[#b9cdc5] hover:bg-[#27443a]'
                               }`}
                             >
                               {lbl}
@@ -673,15 +685,15 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         </div>
                       </>
                     ) : (
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#6d8a82]">
                         لا توجد شاترات نوافذ في هذه المنطقة الداخلية.
                       </p>
                     )}
                   </div>
 
                   {/* 3. Camera Views */}
-                  <div className="rounded-xl border border-white/5 bg-zinc-900/90 p-3 space-y-2">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
+                  <div className="rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3 space-y-2">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
                       <Camera className="h-3.5 w-3.5 text-violet-400" />
                       المشاهدات · Views & Angles
                     </span>
@@ -689,21 +701,21 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       <button
                         type="button"
                         onClick={() => onSwitchCameraView(ovRoom.id, 'walk_room')}
-                        className="rounded-md bg-zinc-800 py-1.5 px-2 text-[11px] font-medium text-zinc-200 hover:bg-amber-500 hover:text-zinc-950 cursor-pointer"
+                        className="rounded-md bg-[#1a2f28] py-1.5 px-2 text-[11px] font-medium text-[#d7e5df] hover:bg-[#4CA585] hover:text-[#07130f] cursor-pointer"
                       >
                         Inside View
                       </button>
                       <button
                         type="button"
                         onClick={() => onSwitchCameraView(ovRoom.id, 'orbit_floor')}
-                        className="rounded-md bg-zinc-800 py-1.5 px-2 text-[11px] font-medium text-zinc-200 hover:bg-amber-500 hover:text-zinc-950 cursor-pointer"
+                        className="rounded-md bg-[#1a2f28] py-1.5 px-2 text-[11px] font-medium text-[#d7e5df] hover:bg-[#4CA585] hover:text-[#07130f] cursor-pointer"
                       >
                         Floor 3D
                       </button>
                       <button
                         type="button"
                         onClick={() => onSwitchCameraView(ovRoom.id, 'orbit_overview')}
-                        className="rounded-md bg-zinc-800 py-1.5 px-2 text-[11px] font-medium text-zinc-200 hover:bg-amber-500 hover:text-zinc-950 cursor-pointer"
+                        className="rounded-md bg-[#1a2f28] py-1.5 px-2 text-[11px] font-medium text-[#d7e5df] hover:bg-[#4CA585] hover:text-[#07130f] cursor-pointer"
                       >
                         Villa 3D
                       </button>
@@ -719,8 +731,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           }}
                           className={`rounded px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
                             sib.id === ovRoom.id
-                              ? 'bg-amber-500 text-zinc-950'
-                              : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+                              ? 'bg-[#4CA585] text-[#07130f]'
+                              : 'bg-[#1a2f28] text-[#8fa8a0] hover:text-[#d7e5df]'
                           }`}
                         >
                           {sib.arabicName}
@@ -730,13 +742,13 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   {/* 4. Room AC / HVAC */}
-                  <div className="rounded-xl border border-white/5 bg-zinc-900/90 p-3 space-y-2">
+                  <div className="rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                        <Thermometer className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
+                        <Thermometer className="h-3.5 w-3.5 text-[#6fd3ae]" />
                         التكييف · HVAC Climate
                       </span>
-                      <span className="font-mono text-xs text-emerald-300">
+                      <span className="font-mono text-xs text-[#8fe0c2]">
                         {ovState.targetTemp}°C · {ovState.airQualityPpm} ppm
                       </span>
                     </div>
@@ -750,7 +762,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             `AC ${Math.max(18, ovState.targetTemp - 1)}°C`
                           )
                         }
-                        className="rounded bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                        className="rounded bg-[#1a2f28] px-3 py-1 text-xs font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                       >
                         -
                       </button>
@@ -765,8 +777,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex-1 rounded py-1 text-[11px] font-semibold cursor-pointer ${
                           ovState.hvacOn
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
+                            : 'bg-[#1a2f28] text-[#8fa8a0]'
                         }`}
                       >
                         {ovState.hvacOn ? `AC Cooling (${ovState.targetTemp}°C)` : 'AC Off'}
@@ -780,7 +792,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             `AC ${Math.min(27, ovState.targetTemp + 1)}°C`
                           )
                         }
-                        className="rounded bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                        className="rounded bg-[#1a2f28] px-3 py-1 text-xs font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                       >
                         +
                       </button>
@@ -797,16 +809,16 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       cx="80"
                       cy="80"
                       r="68"
-                      fill="#0b1019"
-                      stroke="#2a3242"
+                      fill="#0b1411"
+                      stroke="#1a2f28"
                       strokeWidth="6"
                     />
                     <circle
                       cx="80"
                       cy="80"
                       r="56"
-                      fill="#121926"
-                      stroke={ovState.hvacOn ? '#10b981' : '#3f3f46'}
+                      fill="#12211c"
+                      stroke={ovState.hvacOn ? '#4CA585' : '#2a463d'}
                       strokeWidth="3"
                     />
                     <line
@@ -814,7 +826,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       y1="80"
                       x2={ptrX}
                       y2={ptrY}
-                      stroke={ovState.hvacOn ? '#34d399' : '#71717a'}
+                      stroke={ovState.hvacOn ? '#4CA585' : '#6d8a82'}
                       strokeWidth="4"
                       strokeLinecap="round"
                     />
@@ -822,13 +834,13 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       cx={ptrX}
                       cy={ptrY}
                       r="5"
-                      fill={ovState.hvacOn ? '#34d399' : '#71717a'}
+                      fill={ovState.hvacOn ? '#4CA585' : '#6d8a82'}
                     />
                     <text
                       x="80"
                       y="78"
                       textAnchor="middle"
-                      fill="#f4f4f5"
+                      fill="#eef5f2"
                       fontSize="26"
                       fontWeight="700"
                       fontFamily="monospace"
@@ -839,7 +851,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       x="80"
                       y="98"
                       textAnchor="middle"
-                      fill={ovState.hvacOn ? '#34d399' : '#a1a1aa'}
+                      fill={ovState.hvacOn ? '#4CA585' : '#8fa8a0'}
                       fontSize="11"
                       fontWeight="600"
                     >
@@ -847,10 +859,10 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     </text>
                   </svg>
 
-                  <div className="w-full space-y-2 rounded-xl border border-white/5 bg-zinc-900/90 p-3">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                  <div className="w-full space-y-2 rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3">
+                    <div className="flex items-center justify-between text-[11px] text-[#8fa8a0]">
                       <span>18°C</span>
-                      <span className="text-zinc-200 font-medium">أدر المؤشر لضبط التكييف</span>
+                      <span className="text-[#d7e5df] font-medium">أدر المؤشر لضبط التكييف</span>
                       <span>27°C</span>
                     </div>
                     <input
@@ -878,7 +890,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             `AC ${Math.max(18, ovState.targetTemp - 1)}°C`
                           )
                         }
-                        className="rounded-lg bg-zinc-800 px-3.5 py-1.5 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                        className="rounded-lg bg-[#1a2f28] px-3.5 py-1.5 text-sm font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                       >
                         -
                       </button>
@@ -893,8 +905,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
                           ovState.hvacOn
-                            ? 'bg-emerald-500 text-zinc-950'
-                            : 'bg-zinc-800 text-zinc-300'
+                            ? 'bg-[#4CA585] text-[#07130f]'
+                            : 'bg-[#1a2f28] text-[#b9cdc5]'
                         }`}
                       >
                         {ovState.hvacOn ? 'Turn AC Off' : 'Turn AC On'}
@@ -908,7 +920,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             `AC ${Math.min(27, ovState.targetTemp + 1)}°C`
                           )
                         }
-                        className="rounded-lg bg-zinc-800 px-3.5 py-1.5 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                        className="rounded-lg bg-[#1a2f28] px-3.5 py-1.5 text-sm font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                       >
                         +
                       </button>
@@ -921,11 +933,11 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               {activeOverlay.type === 'alexa' && (
                 <div className="space-y-2">
                   {lastAlexaExecuted && (
-                    <div className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-[11px] text-cyan-200">
+                    <div className="rounded-lg border border-[#5D777A]/40 bg-[#5D777A]/15 px-3 py-1.5 text-[11px] text-[#c9dede]">
                       Executed: {lastAlexaExecuted}
                     </div>
                   )}
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-[#8fa8a0]">
                     اختر أي أمر صوتي لتنفيذه فوراً داخل {ovRoom.arabicName} أو لتحريك الأسانسير:
                   </p>
                   <div className="space-y-1.5">
@@ -942,19 +954,19 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           }}
                           className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
                             isElevator
-                              ? 'border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20'
-                              : 'border-white/10 bg-zinc-900 hover:border-cyan-400/50 hover:bg-zinc-800'
+                              ? 'border-[#4CA585]/35 bg-[#4CA585]/10 hover:bg-[#4CA585]/20'
+                              : 'border-white/10 bg-[#12211c] hover:border-[#7fa4a6]/50 hover:bg-[#1a2f28]'
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-zinc-100">
+                            <p className="truncate text-xs font-medium text-[#eef5f2]">
                               {cmd.arabicLabel}
                             </p>
-                            <p className="truncate font-mono text-[10px] text-cyan-300/90">
+                            <p className="truncate font-mono text-[10px] text-[#a6c7c8]/90">
                               "{cmd.phrase}"
                             </p>
                           </div>
-                          <Mic className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                          <Mic className="h-3.5 w-3.5 shrink-0 text-[#7fa4a6]" />
                         </button>
                       );
                     })}
@@ -966,19 +978,19 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               {activeOverlay.type === 'face_id' && (
                 <div className="space-y-3">
                   <div
-                    className="flex flex-col items-center rounded-xl border border-sky-400/25 p-4 text-center"
+                    className="flex flex-col items-center rounded-xl border border-[#7fa4a6]/25 p-4 text-center"
                     style={{
                       background:
-                        'linear-gradient(160deg, rgba(11,21,38,0.98) 0%, rgba(6,10,18,0.98) 100%)',
+                        'linear-gradient(160deg, rgba(15,30,25,0.98) 0%, rgba(7,15,12,0.98) 100%)',
                     }}
                   >
                     <div
                       className={`mb-2.5 flex h-20 w-20 items-center justify-center rounded-2xl border-2 transition-colors ${
                         faceScanStatus === 'verified'
-                          ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
+                          ? 'border-[#6fd3ae] bg-[#4CA585]/15 text-[#8fe0c2]'
                           : faceScanStatus === 'scanning'
-                          ? 'border-sky-400 bg-sky-500/20 text-sky-300'
-                          : 'border-sky-400/40 bg-slate-900/80 text-sky-300'
+                          ? 'border-[#7fa4a6] bg-[#5D777A]/20 text-[#a6c7c8]'
+                          : 'border-[#7fa4a6]/40 bg-slate-900/80 text-[#a6c7c8]'
                       }`}
                     >
                       {faceScanStatus === 'verified' ? (
@@ -999,14 +1011,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         ? 'الباب مفتوح ومفعل · Access Active'
                         : 'الباب غير مقفل · Biometric Ready'}
                     </p>
-                    <p className="mt-0.5 font-mono text-[10px] text-sky-300/80">
+                    <p className="mt-0.5 font-mono text-[10px] text-[#a6c7c8]/80">
                       {activeOverlay.doorLabel}
                     </p>
                   </div>
 
                   {/* Authorized Resident Profile */}
-                  <div className="rounded-xl border border-white/5 bg-zinc-900/90 p-3 space-y-2">
-                    <span className="text-[11px] font-medium text-zinc-400">
+                  <div className="rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3 space-y-2">
+                    <span className="text-[11px] font-medium text-[#8fa8a0]">
                       Authorized Resident Face Profile
                     </span>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1020,8 +1032,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           }}
                           className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                             selectedProfile === prof
-                              ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
-                              : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+                              ? 'bg-[#5D777A]/25 text-[#c9dede] border border-[#7fa4a6]/50'
+                              : 'bg-[#1a2f28] text-[#8fa8a0] hover:text-[#d7e5df]'
                           }`}
                         >
                           {prof}
@@ -1044,7 +1056,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           );
                         }, 520);
                       }}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400 transition-colors cursor-pointer"
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#5D777A] px-3 py-2.5 text-xs font-semibold text-[#07130f] hover:bg-[#7fa4a6] transition-colors cursor-pointer"
                     >
                       <ScanFace className="h-4 w-4" />
                       مسح الوجه وفتح الباب · Scan & Open
@@ -1059,7 +1071,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           'Door Locked via Face ID Terminal'
                         );
                       }}
-                      className="flex items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                      className="flex items-center justify-center gap-1 rounded-xl border border-[#4CA585]/40 bg-[#4CA585]/15 px-3 py-2.5 text-xs font-semibold text-[#8fe0c2] hover:bg-[#4CA585]/25 cursor-pointer"
                     >
                       <Lock className="h-3.5 w-3.5" />
                       قفل
@@ -1076,14 +1088,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
         {/* In-World Raycast Hover Prompt */}
         {hoveredItem && (
           <div
-            className="pointer-events-none flex items-center gap-2.5 rounded-lg border border-amber-400/40 px-3.5 py-2 text-xs shadow-lg"
-            style={{ backgroundColor: 'rgba(15, 18, 25, 0.94)' }}
+            className="pointer-events-none flex items-center gap-2.5 rounded-lg border border-[#6fd3ae]/40 px-3.5 py-2 text-xs shadow-lg"
+            style={{ backgroundColor: 'rgba(11, 24, 20, 0.94)' }}
           >
-            <span className="font-semibold text-amber-300">{hoveredItem.label}</span>
-            <span className="text-zinc-500" aria-hidden="true">
+            <span className="font-semibold text-[#8fe0c2]">{hoveredItem.label}</span>
+            <span className="text-[#6d8a82]" aria-hidden="true">
               ·
             </span>
-            <span className="text-zinc-300">{hoveredItem.sublabel}</span>
+            <span className="text-[#b9cdc5]">{hoveredItem.sublabel}</span>
           </div>
         )}
 
@@ -1091,17 +1103,17 @@ export const KnxHud: React.FC<KnxHudProps> = ({
         <button
           type="button"
           onClick={onToggleDock}
-          className="pointer-events-auto flex items-center gap-1.5 rounded-t-lg border border-b-0 border-white/10 px-3.5 py-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
-          style={{ backgroundColor: 'rgba(12, 14, 19, 0.92)' }}
+          className="pointer-events-auto flex items-center gap-1.5 rounded-t-lg border border-b-0 border-white/10 px-3.5 py-1 text-xs font-medium text-[#b9cdc5] hover:text-white transition-colors cursor-pointer"
+          style={{ backgroundColor: 'rgba(11, 24, 20, 0.92)' }}
         >
           {dockCollapsed ? (
             <>
-              <ChevronUp className="h-3.5 w-3.5 text-amber-400" />
+              <ChevronUp className="h-3.5 w-3.5 text-[#6fd3ae]" />
               Show KNX Controls (H)
             </>
           ) : (
             <>
-              <ChevronDown className="h-3.5 w-3.5 text-amber-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#6fd3ae]" />
               Hide Controls (H)
             </>
           )}
@@ -1111,11 +1123,11 @@ export const KnxHud: React.FC<KnxHudProps> = ({
         {!dockCollapsed && (
           <div
             className="pointer-events-auto w-full max-w-[940px] rounded-2xl border border-white/10 p-3.5 shadow-2xl"
-            style={{ backgroundColor: 'rgba(12, 14, 19, 0.92)' }}
+            style={{ backgroundColor: 'rgba(11, 24, 20, 0.92)' }}
           >
             {/* Dock Tab Header */}
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-              <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-1">
+              <div className="flex items-center gap-1 rounded-lg bg-[#12211c] p-1">
                 {(
                   [
                     ['room', 'Room KNX', Lightbulb],
@@ -1130,8 +1142,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     onClick={() => setTab(id)}
                     className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       tab === id
-                        ? 'bg-zinc-800 text-amber-300'
-                        : 'text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-[#1a2f28] text-[#8fe0c2]'
+                        : 'text-[#8fa8a0] hover:text-[#d7e5df]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -1144,7 +1156,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenOverlay({ type: 'knx_panel', roomId: activeRoomId })}
-                  className="flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                  className="flex items-center gap-1 rounded-md border border-[#4CA585]/40 bg-[#4CA585]/15 px-2.5 py-1 text-[11px] font-medium text-[#8fe0c2] hover:bg-[#4CA585]/25 cursor-pointer"
                 >
                   <Monitor className="h-3 w-3" />
                   شاشة الغرفة
@@ -1153,7 +1165,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenOverlay({ type: 'hvac_dial', roomId: activeRoomId })}
-                    className="flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                    className="flex items-center gap-1 rounded-md border border-[#4CA585]/40 bg-[#4CA585]/15 px-2.5 py-1 text-[11px] font-medium text-[#8fe0c2] hover:bg-[#4CA585]/25 cursor-pointer"
                   >
                     <Thermometer className="h-3 w-3" />
                     مفتاح التكييف
@@ -1169,7 +1181,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         doorLabel: activeRoom.name,
                       })
                     }
-                    className="flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                    className="flex items-center gap-1 rounded-md border border-[#5D777A]/40 bg-[#5D777A]/15 px-2.5 py-1 text-[11px] font-medium text-[#a6c7c8] hover:bg-[#5D777A]/25 cursor-pointer"
                   >
                     <ScanFace className="h-3 w-3" />
                     Face ID
@@ -1178,7 +1190,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenOverlay({ type: 'alexa', roomId: activeRoomId })}
-                  className="flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                  className="flex items-center gap-1 rounded-md border border-[#5D777A]/40 bg-[#5D777A]/15 px-2.5 py-1 text-[11px] font-medium text-[#a6c7c8] hover:bg-[#5D777A]/25 cursor-pointer"
                 >
                   <Mic className="h-3 w-3" />
                   أوامر Alexa
@@ -1190,9 +1202,9 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             {tab === 'room' && roomState && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {/* Lighting & Dimmer */}
-                <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-200">
+                    <span className="text-xs font-medium text-[#d7e5df]">
                       Lighting & Cove LED
                     </span>
                     <button
@@ -1206,8 +1218,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       }
                       className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                         roomState.lightOn
-                          ? 'bg-amber-500 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-400'
+                          ? 'bg-[#4CA585] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#8fa8a0]'
                       }`}
                     >
                       {roomState.lightOn ? 'ON' : 'OFF'}
@@ -1215,9 +1227,9 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <div className="flex items-center justify-between text-[11px] text-[#8fa8a0]">
                       <span>Dimmer</span>
-                      <span className="font-mono tabular-nums text-zinc-200">
+                      <span className="font-mono tabular-nums text-[#d7e5df]">
                         {roomState.dimmer}%
                       </span>
                     </div>
@@ -1246,8 +1258,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`rounded px-2 py-1 text-[11px] font-medium cursor-pointer ${
                           roomState.coveLedOn
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
+                            : 'bg-[#1a2f28] text-[#8fa8a0]'
                         }`}
                       >
                         Cove LED
@@ -1268,7 +1280,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                             'Kelvin Temp Changed'
                           )
                         }
-                        className="rounded bg-zinc-800 px-2 py-1 font-mono text-[11px] text-zinc-300 hover:text-white cursor-pointer"
+                        className="rounded bg-[#1a2f28] px-2 py-1 font-mono text-[11px] text-[#b9cdc5] hover:text-white cursor-pointer"
                       >
                         {roomState.colorTemp}K
                       </button>
@@ -1277,12 +1289,12 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 </div>
 
                 {/* Motorized Curtains & Blinds */}
-                <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-200">
+                    <span className="text-xs font-medium text-[#d7e5df]">
                       Motorized Curtains
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-sky-300">
+                    <span className="font-mono text-xs tabular-nums text-[#a6c7c8]">
                       {roomState.hasCurtain ? `${roomState.curtainOpen}%` : 'N/A'}
                     </span>
                   </div>
@@ -1306,7 +1318,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() =>
                             onUpdateRoom(activeRoomId, { curtainOpen: 0 }, 'Curtains Closed')
                           }
-                          className="flex-1 rounded bg-zinc-800 py-1 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer"
+                          className="flex-1 rounded bg-[#1a2f28] py-1 text-[11px] text-[#b9cdc5] hover:bg-[#27443a] cursor-pointer"
                         >
                           Close
                         </button>
@@ -1315,7 +1327,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() =>
                             onUpdateRoom(activeRoomId, { curtainOpen: 50 }, 'Curtains 50%')
                           }
-                          className="flex-1 rounded bg-zinc-800 py-1 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer"
+                          className="flex-1 rounded bg-[#1a2f28] py-1 text-[11px] text-[#b9cdc5] hover:bg-[#27443a] cursor-pointer"
                         >
                           50%
                         </button>
@@ -1324,24 +1336,24 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() =>
                             onUpdateRoom(activeRoomId, { curtainOpen: 100 }, 'Curtains Opened')
                           }
-                          className="flex-1 rounded bg-zinc-800 py-1 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer"
+                          className="flex-1 rounded bg-[#1a2f28] py-1 text-[11px] text-[#b9cdc5] hover:bg-[#27443a] cursor-pointer"
                         >
                           Open
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-[#6d8a82]">
                       No motorized blinds in this interior zone.
                     </p>
                   )}
                 </div>
 
                 {/* Smart TV & Alexa */}
-                <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                      <Tv className="h-3.5 w-3.5 text-sky-400" />
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
+                      <Tv className="h-3.5 w-3.5 text-[#7fa4a6]" />
                       Smart TV & AV
                     </span>
                     {roomState.hasTv && (
@@ -1356,8 +1368,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                           roomState.tvOn
-                            ? 'bg-sky-500 text-zinc-950'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'bg-[#5D777A] text-[#07130f]'
+                            : 'bg-[#1a2f28] text-[#8fa8a0]'
                         }`}
                       >
                         {roomState.tvOn ? 'ON' : 'OFF'}
@@ -1379,8 +1391,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           }
                           className={`flex-1 rounded py-1.5 font-mono text-[11px] cursor-pointer ${
                             roomState.tvOn && roomState.tvChannel === ch
-                              ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                              : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+                              ? 'bg-[#5D777A]/20 text-[#a6c7c8] border border-[#5D777A]/40'
+                              : 'bg-[#1a2f28] text-[#8fa8a0] hover:text-[#d7e5df]'
                           }`}
                         >
                           CH 0{ch + 1}
@@ -1388,7 +1400,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-[#6d8a82]">
                       {roomState.hasAlexa
                         ? 'Alexa voice node active in this zone.'
                         : 'No screen installed in this zone.'}
@@ -1400,8 +1412,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={() => onOpenOverlay({ type: 'alexa', roomId: activeRoomId })}
                       className={`mt-2 w-full rounded py-1 text-[11px] font-medium cursor-pointer ${
                         roomState.alexaActive
-                          ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                          : 'bg-zinc-800 text-cyan-300 hover:bg-zinc-700'
+                          ? 'bg-[#5D777A]/20 text-[#a6c7c8] border border-[#5D777A]/30'
+                          : 'bg-[#1a2f28] text-[#a6c7c8] hover:bg-[#27443a]'
                       }`}
                     >
                       أوامر Alexa الجاهزة
@@ -1410,13 +1422,13 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 </div>
 
                 {/* HVAC & Door Lock */}
-                <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                      <Thermometer className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[#d7e5df]">
+                      <Thermometer className="h-3.5 w-3.5 text-[#6fd3ae]" />
                       HVAC & Lock
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-emerald-300">
+                    <span className="font-mono text-xs tabular-nums text-[#8fe0c2]">
                       {roomState.targetTemp}°C · {roomState.airQualityPpm} ppm
                     </span>
                   </div>
@@ -1431,7 +1443,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           `HVAC ${Math.max(18, roomState.targetTemp - 1)}°C`
                         )
                       }
-                      className="rounded bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                      className="rounded bg-[#1a2f28] px-2.5 py-1 text-xs text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                     >
                       -
                     </button>
@@ -1446,8 +1458,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       }
                       className={`flex-1 rounded py-1 text-[11px] font-medium cursor-pointer ${
                         roomState.hvacOn
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-zinc-800 text-zinc-400'
+                          ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/30'
+                          : 'bg-[#1a2f28] text-[#8fa8a0]'
                       }`}
                     >
                       {roomState.hvacOn ? 'AC Cooling' : 'AC Off'}
@@ -1461,7 +1473,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           `HVAC ${Math.min(27, roomState.targetTemp + 1)}°C`
                         )
                       }
-                      className="rounded bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                      className="rounded bg-[#1a2f28] px-2.5 py-1 text-xs text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                     >
                       +
                     </button>
@@ -1471,19 +1483,34 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     <div className="mt-2 flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          if (roomState.doorLocked) {
+                            onOpenOverlay({
+                              type: 'face_id',
+                              roomId: activeRoomId,
+                              doorLabel:
+                                activeRoomId === 'foyer' ? 'Main Villa Entrance Door' : activeRoom.name,
+                            });
+                            return;
+                          }
                           onUpdateRoom(
                             activeRoomId,
-                            {
-                              doorOpen: !roomState.doorOpen,
-                              doorLocked: false,
-                            },
+                            { doorOpen: !roomState.doorOpen },
                             `Door ${!roomState.doorOpen ? 'Opened' : 'Closed'}`
-                          )
+                          );
+                        }}
+                        className="flex flex-1 items-center justify-center gap-1 rounded bg-[#1a2f28] py-1 text-[11px] text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                        title={
+                          roomState.doorLocked
+                            ? 'Door is locked — authenticate via Face ID / Access Control'
+                            : undefined
                         }
-                        className="flex flex-1 items-center justify-center gap-1 rounded bg-zinc-800 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700 cursor-pointer"
                       >
-                        <DoorOpen className="h-3 w-3" />
+                        {roomState.doorLocked ? (
+                          <Lock className="h-3 w-3 text-[#f59e0b]" />
+                        ) : (
+                          <DoorOpen className="h-3 w-3" />
+                        )}
                         {roomState.doorOpen ? 'Close' : 'Open'}
                       </button>
                       <button
@@ -1500,8 +1527,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         }
                         className={`flex flex-1 items-center justify-center gap-1 rounded py-1 text-[11px] font-medium cursor-pointer ${
                           roomState.doorLocked
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
+                            : 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
                         }`}
                       >
                         {roomState.doorLocked ? (
@@ -1533,12 +1560,12 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         onClick={() => onTriggerScene(sc.id)}
                         className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                           active
-                            ? 'border-amber-500 bg-amber-500/15 text-amber-200'
-                            : 'border-white/5 bg-zinc-900/80 text-zinc-200 hover:border-white/20'
+                            ? 'border-[#4CA585] bg-[#4CA585]/15 text-[#b7ecd9]'
+                            : 'border-white/5 bg-[#0f1c17]/85 text-[#d7e5df] hover:border-white/20'
                         }`}
                       >
                         <span className="text-xs font-semibold">{sc.name}</span>
-                        <span className="mt-0.5 text-[11px] leading-tight text-zinc-400 line-clamp-2">
+                        <span className="mt-0.5 text-[11px] leading-tight text-[#8fa8a0] line-clamp-2">
                           {sc.subtitle}
                         </span>
                       </button>
@@ -1546,8 +1573,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-zinc-900/70 px-3 py-2">
-                  <span className="text-xs text-zinc-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#0f1c17]/75 px-3 py-2">
+                  <span className="text-xs text-[#b9cdc5]">
                     Outdoor Terrace & Garden (Hetafe / Cinema)
                   </span>
                   <div className="flex items-center gap-2">
@@ -1556,8 +1583,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={onToggleOutdoorCinema}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         knx.outdoorCinemaOn
-                          ? 'bg-sky-500 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-300'
+                          ? 'bg-[#5D777A] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#b9cdc5]'
                       }`}
                     >
                       Outdoor Cinema: {knx.outdoorCinemaOn ? 'ON' : 'OFF'}
@@ -1567,8 +1594,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={onToggleOutdoorHetafe}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         knx.outdoorHetafeOn
-                          ? 'bg-amber-500 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-300'
+                          ? 'bg-[#4CA585] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#b9cdc5]'
                       }`}
                     >
                       Hetafe Garden Lights: {knx.outdoorHetafeOn ? 'ON' : 'OFF'}
@@ -1581,14 +1608,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             {/* TAB 3: TELEPORT TO ROOMS & RIDE GLASS ELEVATOR */}
             {tab === 'navigate' && (
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-zinc-900/80 px-3 py-2">
-                  <div className="flex items-center gap-2 text-xs text-zinc-200">
-                    <Layers className="h-4 w-4 text-amber-400" />
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#0f1c17]/85 px-3 py-2">
+                  <div className="flex items-center gap-2 text-xs text-[#d7e5df]">
+                    <Layers className="h-4 w-4 text-[#6fd3ae]" />
                     <span>Glass Residential Elevator</span>
-                    <span className="text-zinc-500" aria-hidden="true">
+                    <span className="text-[#6d8a82]" aria-hidden="true">
                       ·
                     </span>
-                    <span className="font-mono text-amber-300">
+                    <span className="font-mono text-[#8fe0c2]">
                       {knx.elevatorMoving
                         ? 'Moving...'
                         : knx.elevatorFloor === 0
@@ -1602,8 +1629,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={() => onToggleElevatorFloor(0)}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
                         knx.elevatorFloor === 0
-                          ? 'bg-amber-500 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-300 hover:text-white'
+                          ? 'bg-[#4CA585] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#b9cdc5] hover:text-white'
                       }`}
                     >
                       Send GF
@@ -1613,8 +1640,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={() => onToggleElevatorFloor(1)}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
                         knx.elevatorFloor === 1
-                          ? 'bg-amber-500 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-300 hover:text-white'
+                          ? 'bg-[#4CA585] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#b9cdc5] hover:text-white'
                       }`}
                     >
                       Send 1F
@@ -1622,7 +1649,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     <button
                       type="button"
                       onClick={onToggleElevatorDoors}
-                      className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                      className="rounded-md bg-[#1a2f28] px-2.5 py-1 text-xs font-medium text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
                     >
                       {knx.elevatorDoorsOpen ? 'Close Doors' : 'Open Doors'}
                     </button>
@@ -1631,7 +1658,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <p className="mb-1 text-[11px] font-medium text-zinc-400">
+                    <p className="mb-1 text-[11px] font-medium text-[#8fa8a0]">
                       Ground Floor
                     </p>
                     <div className="flex flex-wrap gap-1">
@@ -1642,8 +1669,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() => onSelectRoom(r.id)}
                           className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                             activeRoomId === r.id
-                              ? 'bg-amber-500 text-zinc-950'
-                              : 'bg-zinc-800/90 text-zinc-300 hover:bg-zinc-700'
+                              ? 'bg-[#4CA585] text-[#07130f]'
+                              : 'bg-[#1a2f28]/90 text-[#b9cdc5] hover:bg-[#27443a]'
                           }`}
                         >
                           {r.name.replace(' (Main Lounge)', '').replace(' (Reception)', '')}
@@ -1652,7 +1679,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1 text-[11px] font-medium text-zinc-400">
+                    <p className="mb-1 text-[11px] font-medium text-[#8fa8a0]">
                       First Floor
                     </p>
                     <div className="flex flex-wrap gap-1">
@@ -1663,8 +1690,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() => onSelectRoom(r.id)}
                           className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                             activeRoomId === r.id
-                              ? 'bg-amber-500 text-zinc-950'
-                              : 'bg-zinc-800/90 text-zinc-300 hover:bg-zinc-700'
+                              ? 'bg-[#4CA585] text-[#07130f]'
+                              : 'bg-[#1a2f28]/90 text-[#b9cdc5] hover:bg-[#27443a]'
                           }`}
                         >
                           {r.name}
@@ -1679,9 +1706,9 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             {/* TAB 4: AUTOMATION, TIME OF DAY & KNX TELEGRAM BUS */}
             {tab === 'automation' && (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="space-y-2.5 rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="space-y-2.5 rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-200">
+                    <span className="text-xs font-medium text-[#d7e5df]">
                       Environment Time of Day
                     </span>
                     <div className="flex items-center gap-1">
@@ -1698,8 +1725,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                           onClick={() => onSetTimeOfDay(val)}
                           className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                             knx.timeOfDay === val
-                              ? 'bg-amber-500 text-zinc-950'
-                              : 'bg-zinc-800 text-zinc-300'
+                              ? 'bg-[#4CA585] text-[#07130f]'
+                              : 'bg-[#1a2f28] text-[#b9cdc5]'
                           }`}
                         >
                           <Icon className="h-3 w-3" />
@@ -1710,8 +1737,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2 text-xs text-zinc-300">
-                      <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                    <div className="flex items-center gap-2 text-xs text-[#b9cdc5]">
+                      <Eye className="h-3.5 w-3.5 text-[#6fd3ae]" />
                       <span>PIR Motion Auto-Lighting</span>
                     </div>
                     <button
@@ -1719,8 +1746,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       onClick={onToggleAutoPresence}
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                         knx.autoPresenceLighting
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-zinc-800 text-zinc-400'
+                          ? 'bg-[#4CA585]/20 text-[#8fe0c2] border border-[#4CA585]/40'
+                          : 'bg-[#1a2f28] text-[#8fa8a0]'
                       }`}
                     >
                       {knx.autoPresenceLighting ? 'Active' : 'Manual'}
@@ -1728,7 +1755,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2 text-xs text-zinc-300">
+                    <div className="flex items-center gap-2 text-xs text-[#b9cdc5]">
                       <Flame className="h-3.5 w-3.5 text-orange-400" />
                       <span>Kitchen Water & Gas Sensor</span>
                     </div>
@@ -1738,7 +1765,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                         knx.gasWaterAlert
                           ? 'bg-red-500 text-white'
-                          : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                          : 'bg-[#1a2f28] text-[#b9cdc5] hover:bg-[#27443a]'
                       }`}
                     >
                       {knx.gasWaterAlert ? 'Reset Shutoff Valve' : 'Simulate Leak Alert'}
@@ -1747,12 +1774,12 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 </div>
 
                 {/* Live KNX Group Address Bus Monitor */}
-                <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3">
+                <div className="rounded-xl border border-white/5 bg-[#0f1c17]/85 p-3">
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-200">
+                    <span className="text-xs font-medium text-[#d7e5df]">
                       KNX Bus Telegrams
                     </span>
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <span className="font-mono text-[11px] text-[#8fa8a0]">
                       TP1 · 9600 bps
                     </span>
                   </div>
@@ -1760,13 +1787,13 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     {knxLogs.slice(0, 5).map((log) => (
                       <div
                         key={log.id}
-                        className="flex items-center justify-between gap-2 text-zinc-400"
+                        className="flex items-center justify-between gap-2 text-[#8fa8a0]"
                       >
-                        <span className="text-amber-400 shrink-0">{log.groupAddress}</span>
-                        <span className="truncate text-zinc-200">
+                        <span className="text-[#6fd3ae] shrink-0">{log.groupAddress}</span>
+                        <span className="truncate text-[#d7e5df]">
                           {log.room}: {log.action}
                         </span>
-                        <span className="text-zinc-500 shrink-0">{log.timestamp}</span>
+                        <span className="text-[#6d8a82] shrink-0">{log.timestamp}</span>
                       </div>
                     ))}
                   </div>

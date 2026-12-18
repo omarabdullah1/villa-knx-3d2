@@ -667,7 +667,7 @@ export class AnimatedTvScreenTexture {
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '600 18px sans-serif';
-      ctx.fillText('VILLA KNX LIVE TELEMETRY', 28, 44);
+      ctx.fillText('UPTOWN CAIRO VILLA · IGNOVA KNX', 28, 44);
       ctx.fillStyle = '#38bdf8';
       ctx.font = '500 14px monospace';
       ctx.fillText(`SOLAR: 6.4 kW  |  TEMP: 22.0°C  |  AIR: 410 PPM`, 28, 74);
@@ -951,6 +951,128 @@ export function createFaceIdTexture(doorLabel: string): THREE.CanvasTexture {
   ctx.font = '600 12px monospace';
   ctx.fillText('READY TO SCAN', cx, 358);
   ctx.textAlign = 'start';
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createAccessKeypadTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 152);
+
+  // Smoked biometric glass panel background
+  const grad = ctx.createLinearGradient(0, 0, 0, 152);
+  grad.addColorStop(0, '#08111d');
+  grad.addColorStop(0.55, '#0a1626');
+  grad.addColorStop(1, '#050a12');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 152);
+
+  // Header strip
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#c9a463';
+  ctx.font = '700 15px sans-serif';
+  ctx.fillText('IGNOVA', 14, 22);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = '600 12px sans-serif';
+  ctx.fillText('ACCESS', 80, 22);
+
+  // Online indicator
+  ctx.fillStyle = '#10b981';
+  ctx.beginPath();
+  ctx.arc(232, 17, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 10px monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('ONLINE', 222, 21);
+
+  // PIN keypad grid (3 columns x 4 rows)
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+  const kw = 39;
+  const kh = 23;
+  const gapX = 5;
+  const gapY = 4;
+  const startX = 13;
+  const startY = 31;
+  keys.forEach((k, i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = startX + col * (kw + gapX);
+    const y = startY + row * (kh + gapY);
+    const r = 5;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + kw - r, y);
+    ctx.quadraticCurveTo(x + kw, y, x + kw, y + r);
+    ctx.lineTo(x + kw, y + kh - r);
+    ctx.quadraticCurveTo(x + kw, y + kh, x + kw - r, y + kh);
+    ctx.lineTo(x + r, y + kh);
+    ctx.quadraticCurveTo(x, y + kh, x, y + kh - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fillStyle = '#122131';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = k === '*' || k === '#' ? '#c9a463' : '#e2f2ff';
+    ctx.font = '700 13px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(k, x + kw / 2, y + kh / 2 + 0.5);
+  });
+  ctx.textBaseline = 'alphabetic';
+
+  // NFC contactless card reader tile
+  const nx = 162;
+  const ny = 31;
+  const nw = 81;
+  const nh = 106;
+  ctx.beginPath();
+  ctx.moveTo(nx + 7, ny);
+  ctx.lineTo(nx + nw - 7, ny);
+  ctx.quadraticCurveTo(nx + nw, ny, nx + nw, ny + 7);
+  ctx.lineTo(nx + nw, ny + nh - 7);
+  ctx.quadraticCurveTo(nx + nw, ny + nh, nx + nw - 7, ny + nh);
+  ctx.lineTo(nx + 7, ny + nh);
+  ctx.quadraticCurveTo(nx, ny + nh, nx, ny + nh - 7);
+  ctx.lineTo(nx, ny + 7);
+  ctx.quadraticCurveTo(nx, ny, nx + 7, ny);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.07)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Contactless waves
+  const ncx = nx + nw / 2 - 8;
+  const ncy = ny + 40;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  [10, 19, 28].forEach((rad, idx) => {
+    ctx.globalAlpha = 1 - idx * 0.18;
+    ctx.beginPath();
+    ctx.arc(ncx - 6, ncy, rad, -Math.PI * 0.32, Math.PI * 0.32);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(ncx - 12, ncy, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // NFC / CARD caption
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NFC · CARD', nx + nw / 2, ny + 86);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = '600 9px monospace';
+  ctx.fillText('TAP TO ENTER', nx + nw / 2, ny + 99);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

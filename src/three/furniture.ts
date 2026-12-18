@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   HvacDialTexture,
   ProceduralTexturePack,
+  createAccessKeypadTexture,
   createFaceIdTexture,
   createKnxPanelTexture,
 } from './textures';
@@ -666,7 +667,8 @@ export function createKitchenIsland(mats: MaterialPalette): THREE.Group {
 export function createLuxuryBed(
   mats: MaterialPalette,
   accentMat: THREE.Material,
-  circular = false
+  circular = false,
+  headboardWidth = 2.55
 ): THREE.Group {
   const g = new THREE.Group();
 
@@ -697,7 +699,10 @@ export function createLuxuryBed(
     throwBlanket.rotation.y = Math.PI * 0.48;
     g.add(throwBlanket);
 
-    const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.35, 0.16), accentMat);
+    const headboard = new THREE.Mesh(
+      new THREE.BoxGeometry(headboardWidth, 1.35, 0.16),
+      accentMat
+    );
     headboard.position.set(0, 0.68, -1.25);
     headboard.castShadow = true;
     g.add(headboard);
@@ -1375,18 +1380,31 @@ export function createWaveDrapeBed(mats: MaterialPalette): THREE.Group {
 /**
  * Rossella's Burgundy Arched Headboard Wall w/ Chrome Spheres + Circular Leopard Bed (HSD p.64-67)
  */
-export function createBurgundyArchCircularBed(mats: MaterialPalette): THREE.Group {
-  const g = createLuxuryBed(mats, mats.burgundyVelvet, true);
+export function createBurgundyArchCircularBed(
+  mats: MaterialPalette,
+  archWidth = 3.2
+): THREE.Group {
+  const g = createLuxuryBed(
+    mats,
+    mats.burgundyVelvet,
+    true,
+    Math.min(2.55, archWidth - 0.12)
+  );
 
   // Tall burgundy arch panel behind headboard studded with chrome spheres
-  const archBackdrop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.12), mats.burgundyVelvet);
+  const archBackdrop = new THREE.Mesh(
+    new THREE.BoxGeometry(archWidth, 2.6, 0.12),
+    mats.burgundyVelvet
+  );
   archBackdrop.position.set(0, 1.3, -1.32);
   archBackdrop.castShadow = true;
   g.add(archBackdrop);
 
+  const sphereSpan = Math.min(1.14, archWidth / 2 - 0.26);
+  const sphereStep = sphereSpan / 3;
   for (let i = -3; i <= 3; i++) {
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), mats.chrome);
-    sphere.position.set(i * 0.38, 2.38 - Math.abs(i) * 0.08, -1.24);
+    sphere.position.set(i * sphereStep, 2.38 - Math.abs(i) * 0.08, -1.24);
     g.add(sphere);
   }
 
@@ -1820,6 +1838,87 @@ export function createFaceDetectionTerminal(
     new THREE.MeshBasicMaterial({ visible: false })
   );
   hitbox.position.z = 0.04;
+  hitbox.layers.set(1);
+  group.add(hitbox);
+
+  return { group, ledMat, hitbox };
+}
+
+export function createAccessControlTerminal(
+  mats: MaterialPalette,
+  doorLabel: string
+): FaceDetectionAssembly {
+  const group = new THREE.Group();
+
+  // Wall-mounted brass bezel + dark housing for the main entrance access station
+  const outerBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.226, 0.405, 0.03),
+    mats.brass
+  );
+  outerBezel.position.z = 0.015;
+  outerBezel.castShadow = true;
+  group.add(outerBezel);
+
+  const housing = new THREE.Mesh(
+    new THREE.BoxGeometry(0.208, 0.387, 0.036),
+    mats.darkMetal
+  );
+  housing.position.z = 0.019;
+  group.add(housing);
+
+  // Face ID biometric display
+  const faceTex = createFaceIdTexture(doorLabel);
+  const screenMat = new THREE.MeshStandardMaterial({
+    map: faceTex,
+    emissiveMap: faceTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 1.05,
+    roughness: 0.16,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.172, 0.258), screenMat);
+  screen.position.set(0, 0.058, 0.039);
+  group.add(screen);
+
+  // Physical IR / camera lenses over the sensor bar
+  [-0.027, 0.027].forEach((lx) => {
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0095, 0.0095, 0.006, 14),
+      mats.chrome
+    );
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(lx, 0.162, 0.041);
+    group.add(lens);
+  });
+
+  // Keypad + NFC contactless reader below the Face ID display
+  const keyTex = createAccessKeypadTexture();
+  const keyMat = new THREE.MeshStandardMaterial({
+    map: keyTex,
+    emissiveMap: keyTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.85,
+    roughness: 0.18,
+  });
+  const keypad = new THREE.Mesh(new THREE.PlaneGeometry(0.172, 0.102), keyMat);
+  keypad.position.set(0, -0.12, 0.039);
+  group.add(keypad);
+
+  // Status LED bar (blue = ready, amber = locked, green = unlocked)
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x38bdf8,
+    emissiveIntensity: 1.4,
+    roughness: 0.2,
+  });
+  const statusLed = new THREE.Mesh(new THREE.BoxGeometry(0.172, 0.009, 0.006), ledMat);
+  statusLed.position.set(0, -0.18, 0.04);
+  group.add(statusLed);
+
+  const hitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.56, 0.26),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitbox.position.z = 0.055;
   hitbox.layers.set(1);
   group.add(hitbox);
 
