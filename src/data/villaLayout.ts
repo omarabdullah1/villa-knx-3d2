@@ -253,6 +253,9 @@ export function createInitialKnxState(): GlobalKnxState {
     gasValveShut: false,
     outdoorCinemaOn: false,
     outdoorHetafeOn: true,
+    poolWaterTemp: 27,
+    poolTargetTemp: 27,
+    poolHeaterOn: false,
     rooms: {
       living01: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasTv: true, tvOn: false, hasHvac: true, hasAlexa: true, dimmer: 82 }),
       living02: makeRoomState({ lightOn: false, coveLedOn: true, hasCurtain: true, hasAlexa: true, dimmer: 55, airQualityPpm: 410 }),

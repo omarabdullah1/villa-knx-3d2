@@ -144,6 +144,9 @@ export interface VillaBuildResult {
   outdoorHetafeLightPos: THREE.Vector3;
   outdoorHetafeIntensity: number;
   outdoorHetafeMats: THREE.MeshStandardMaterial[];
+  poolWaterMat: THREE.MeshPhysicalMaterial;
+  poolSteamSprites: THREE.Sprite[];
+  poolSteamTex: THREE.CanvasTexture;
   leakSensorLed: THREE.MeshStandardMaterial;
   sunLight: THREE.DirectionalLight;
   tvAnimator: AnimatedTvScreenTexture;
@@ -1115,9 +1118,56 @@ export function buildVillaScene(
     exteriorGroup.add(pStep);
   }
 
-  const poolWater = new THREE.Mesh(new THREE.BoxGeometry(11.75, 0.06, 3.95), mats.water);
+  const poolWaterMat = trackMat(mats.water.clone());
+  const poolWater = new THREE.Mesh(new THREE.BoxGeometry(11.75, 0.06, 3.95), poolWaterMat);
   poolWater.position.set(-1.0, 0.04, -13.1);
   exteriorGroup.add(poolWater);
+  registerInteractable(poolWater, {
+    id: 'pool-water',
+    type: 'pool',
+    roomId: 'outdoor_cinema',
+    label: 'Swimming Pool · Water Temperature',
+    sublabel: 'Click to view & adjust water temperature',
+  });
+
+  // Subtle steam wisps shown above the pool when the heated water reaches spa temperatures
+  const steamCanvas = document.createElement('canvas');
+  steamCanvas.width = 64;
+  steamCanvas.height = 64;
+  const steamCtx = steamCanvas.getContext('2d');
+  if (steamCtx) {
+    const grad = steamCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    steamCtx.fillStyle = grad;
+    steamCtx.fillRect(0, 0, 64, 64);
+  }
+  const poolSteamTex = new THREE.CanvasTexture(steamCanvas);
+  const poolSteamSprites: THREE.Sprite[] = [];
+  for (let si = 0; si < 12; si++) {
+    const steamMat = trackMat(
+      new THREE.SpriteMaterial({
+        map: poolSteamTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        color: 0xe6fbff,
+      })
+    );
+    const wisp = new THREE.Sprite(steamMat);
+    const col = si % 6;
+    const row = Math.floor(si / 6);
+    wisp.position.set(
+      -5.4 + col * 1.85 + (row === 0 ? 0.35 : -0.45),
+      0.3,
+      -14.25 + row * 2.3 + (col % 2 === 0 ? 0.25 : -0.25)
+    );
+    wisp.scale.set(1.4, 0.85, 1);
+    wisp.visible = false;
+    exteriorGroup.add(wisp);
+    poolSteamSprites.push(wisp);
+  }
 
   const poolGlowMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -3179,12 +3229,16 @@ export function buildVillaScene(
     outdoorHetafeLightPos,
     outdoorHetafeIntensity,
     outdoorHetafeMats,
+    poolWaterMat,
+    poolSteamSprites,
+    poolSteamTex,
     leakSensorLed,
     sunLight,
     tvAnimator,
     getFloorElevation,
     dispose: () => {
       tvAnimator.dispose();
+      poolSteamTex.dispose();
       localMaterials.forEach((m) => m.dispose());
       Object.values(roomRigs).forEach((rig) => {
         rig.hvacDials.forEach((d) => d.dialTex.dispose());

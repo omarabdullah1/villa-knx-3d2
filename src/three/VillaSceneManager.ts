@@ -43,6 +43,8 @@ const _lightCandidates: LightCandidate[] = Array.from({ length: 22 }, () => ({
 const _stairColor = new THREE.Color(0xffb85c);
 const _elevColor = new THREE.Color(0xfff1d6);
 const _hefColor = new THREE.Color(0xffb347);
+const _poolCoolColor = new THREE.Color(0x1888aa);
+const _poolWarmColor = new THREE.Color(0x3dd6c0);
 
 export interface SceneCallbacks {
   onHoverChange: (item: HoveredInteractable | null) => void;
@@ -1070,6 +1072,32 @@ export class VillaSceneManager {
       c.intensity = this.villa.outdoorHetafeIntensity;
       c.score = this.villa.outdoorHetafeIntensity / (1 + dSq * 0.025);
     }
+
+    // 4b. Swimming Pool Water Temperature Visual Feedback (cool blue -> warm turquoise + steam)
+    const poolTemp = state.poolWaterTemp;
+    const poolHeatFrac = THREE.MathUtils.clamp((poolTemp - 23) / 9, 0, 1);
+    this.villa.poolWaterMat.color.lerpColors(
+      _poolCoolColor,
+      _poolWarmColor,
+      poolHeatFrac
+    );
+    this.villa.poolWaterMat.emissive.copy(_poolWarmColor);
+    this.villa.poolWaterMat.emissiveIntensity = poolHeatFrac * 0.42;
+    const steamAmount = THREE.MathUtils.clamp((poolTemp - 28.5) / 3, 0, 1);
+    this.villa.poolSteamSprites.forEach((wisp, idx) => {
+      const mat = wisp.material as THREE.SpriteMaterial;
+      if (steamAmount <= 0.01) {
+        wisp.visible = false;
+        mat.opacity = 0;
+        return;
+      }
+      const phase = (this.elapsed * 0.28 + idx * 0.29) % 1;
+      wisp.position.y = 0.28 + phase * 1.15;
+      const size = 0.9 + phase * 1.5;
+      wisp.scale.set(size * 1.55, size, 1);
+      mat.opacity = steamAmount * Math.sin(phase * Math.PI) * 0.34;
+      wisp.visible = mat.opacity > 0.01;
+    });
 
     // 5. Assign Top-6 Active Pooled PointLights (Fixed Shader Cost = 60 FPS)
     const pool = this.villa.lightPool;
