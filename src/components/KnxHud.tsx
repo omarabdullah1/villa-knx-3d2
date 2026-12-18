@@ -38,6 +38,7 @@ import {
   Unlock,
   Volume2,
   VolumeX,
+  Waves,
   X,
 } from 'lucide-react';
 import { KNX_SCENES, ROOM_BOUNDS, getAlexaCommandsForRoom } from '../data/villaLayout';
@@ -87,6 +88,8 @@ interface KnxHudProps {
   onToggleElevatorDoors: () => void;
   onToggleOutdoorCinema: () => void;
   onToggleOutdoorHetafe: () => void;
+  onSetPoolTarget: (temp: number) => void;
+  onTogglePoolHeater: () => void;
   onTriggerLeakTest: () => void;
   onVirtualMove: (x: number, z: number) => void;
   onTurnStep: (dyaw: number) => void;
@@ -122,6 +125,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
   onToggleElevatorDoors,
   onToggleOutdoorCinema,
   onToggleOutdoorHetafe,
+  onSetPoolTarget,
+  onTogglePoolHeater,
   onTriggerLeakTest,
   onVirtualMove,
   onTurnStep,
@@ -354,8 +359,10 @@ export const KnxHud: React.FC<KnxHudProps> = ({
       {/* INTERACTIVE IN-WORLD OVERLAY PANEL (Wall KNX Screen / Rotary AC Dial / Alexa Commands) */}
       {activeOverlay &&
         (() => {
-          const ovRoom = ROOM_BOUNDS.find((r) => r.id === activeOverlay.roomId) ?? activeRoom;
-          const ovState = knx.rooms[activeOverlay.roomId];
+          const ovRoomId: RoomId =
+            activeOverlay.type === 'pool_control' ? 'outdoor_cinema' : activeOverlay.roomId;
+          const ovRoom = ROOM_BOUNDS.find((r) => r.id === ovRoomId) ?? activeRoom;
+          const ovState = knx.rooms[ovRoomId];
           if (!ovState) return null;
 
           const dialFrac = Math.max(0, Math.min(1, (ovState.targetTemp - 18) / 9));
@@ -364,7 +371,15 @@ export const KnxHud: React.FC<KnxHudProps> = ({
           const ptrX = 80 + Math.cos(dialRad) * 46;
           const ptrY = 80 + Math.sin(dialRad) * 46;
 
-          const alexaCmds = getAlexaCommandsForRoom(activeOverlay.roomId, ovState);
+          const alexaCmds = getAlexaCommandsForRoom(ovRoomId, ovState);
+          const poolDiff = knx.poolTargetTemp - knx.poolWaterTemp;
+          const poolStatus = !knx.poolHeaterOn
+            ? 'Standby'
+            : Math.abs(poolDiff) < 0.05
+            ? 'At Target'
+            : poolDiff > 0
+            ? 'Heating'
+            : 'Cooling';
           const floorSiblings = ROOM_BOUNDS.filter((r) => r.floor === ovRoom.floor);
 
           return (
@@ -382,6 +397,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       <Thermometer className="h-4 w-4 text-[#6fd3ae]" />
                     ) : activeOverlay.type === 'face_id' ? (
                       <ScanFace className="h-4 w-4 text-[#7fa4a6]" />
+                    ) : activeOverlay.type === 'pool_control' ? (
+                      <Waves className="h-4 w-4 text-[#38bdf8]" />
                     ) : (
                       <Mic className="h-4 w-4 text-[#7fa4a6]" />
                     )}
@@ -394,10 +411,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         ? 'مفتاح التكييف الدوار · Rotary HVAC'
                         : activeOverlay.type === 'face_id'
                         ? 'نظام التعرف على الوجه · Face Detection'
+                        : activeOverlay.type === 'pool_control'
+                        ? 'درجة حرارة مياه المسبح · Pool Water Temperature'
                         : 'أوامر أليكسا الجاهزة · Alexa Voice'}
                     </h3>
                     <p className="text-[11px] text-[#8fe0c2]/90">
-                      {ovRoom.name} · {ovRoom.arabicName}
+                      {activeOverlay.type === 'pool_control'
+                        ? 'Swimming Pool · المسبح الخارجي'
+                        : `${ovRoom.name} · ${ovRoom.arabicName}`}
                     </p>
                   </div>
                 </div>
@@ -929,6 +950,117 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                 </div>
               )}
 
+              {/* SWIMMING POOL WATER TEMPERATURE CONTROL */}
+              {activeOverlay.type === 'pool_control' && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-[#38bdf8]/25 bg-[#0b1613] p-4 text-center">
+                    <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8fa8a0]">
+                      <Waves className="h-3.5 w-3.5 text-[#38bdf8]" />
+                      Current Water Temperature
+                    </div>
+                    <div className="mt-1 font-mono text-5xl font-bold tabular-nums text-[#eef5f2]">
+                      {knx.poolWaterTemp.toFixed(1)}
+                      <span className="ml-1 text-2xl font-semibold text-[#8fa8a0]">°C</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${
+                          !knx.poolHeaterOn
+                            ? 'bg-white/5 text-[#8fa8a0]'
+                            : poolStatus === 'At Target'
+                            ? 'bg-[#10b981]/15 text-[#6ee7b7]'
+                            : 'bg-[#f59e0b]/15 text-[#fbbf24]'
+                        }`}
+                      >
+                        <Flame className="h-3 w-3" />
+                        {knx.poolHeaterOn ? `Heat Pump ON · ${poolStatus}` : 'Heat Pump OFF'}
+                      </span>
+                      <span className="font-mono text-[#a6c7c8]">
+                        Target {knx.poolTargetTemp.toFixed(1)}°C
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 rounded-xl border border-white/5 bg-[#0f1c17]/90 p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#d7e5df]">
+                        ضبط درجة الحرارة المطلوبة
+                      </span>
+                      <span className="font-mono text-xs tabular-nums text-[#8fe0c2]">
+                        {knx.poolTargetTemp.toFixed(1)}°C
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={18}
+                      max={34}
+                      step={0.5}
+                      value={knx.poolTargetTemp}
+                      onChange={(e) => onSetPoolTarget(Number(e.target.value))}
+                      className="knx-slider w-full"
+                    />
+                    <div className="flex items-center justify-between text-[10px] text-[#6d8a82]">
+                      <span>18°C</span>
+                      <span>26°C</span>
+                      <span>34°C</span>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      {[
+                        { temp: 26, label: '26° Comfort' },
+                        { temp: 28, label: '28° Warm' },
+                        { temp: 30, label: '30° Spa' },
+                        { temp: 32, label: '32° Hot' },
+                      ].map((preset) => (
+                        <button
+                          key={preset.temp}
+                          type="button"
+                          onClick={() => onSetPoolTarget(preset.temp)}
+                          className={`rounded-lg border px-1.5 py-1.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                            Math.abs(knx.poolTargetTemp - preset.temp) < 0.25
+                              ? 'border-[#38bdf8]/50 bg-[#0ea5e9]/15 text-[#bae6fd]'
+                              : 'border-white/5 bg-[#1a2f28] text-[#b9cdc5] hover:bg-[#27443a]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onSetPoolTarget(knx.poolTargetTemp - 0.5)}
+                        className="rounded-lg bg-[#1a2f28] px-3.5 py-1.5 text-sm font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onTogglePoolHeater}
+                        className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          knx.poolHeaterOn
+                            ? 'bg-[#4CA585] text-[#07130f]'
+                            : 'bg-[#1a2f28] text-[#b9cdc5] hover:bg-[#27443a]'
+                        }`}
+                      >
+                        {knx.poolHeaterOn ? 'Heat Pump ON' : 'Heat Pump OFF'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSetPoolTarget(knx.poolTargetTemp + 0.5)}
+                        className="rounded-lg bg-[#1a2f28] px-3.5 py-1.5 text-sm font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <p className="text-center text-[10px] leading-relaxed text-[#6d8a82]">
+                      Water temperature updates gradually toward the target while the heat pump is ON (18–34°C).
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* ALEXA READY VOICE COMMANDS */}
               {activeOverlay.type === 'alexa' && (
                 <div className="space-y-2">
@@ -1091,11 +1223,19 @@ export const KnxHud: React.FC<KnxHudProps> = ({
             className="pointer-events-none flex items-center gap-2.5 rounded-lg border border-[#6fd3ae]/40 px-3.5 py-2 text-xs shadow-lg"
             style={{ backgroundColor: 'rgba(11, 24, 20, 0.94)' }}
           >
-            <span className="font-semibold text-[#8fe0c2]">{hoveredItem.label}</span>
+            <span className="font-semibold text-[#8fe0c2]">
+              {hoveredItem.type === 'pool'
+                ? `Swimming Pool · Water ${knx.poolWaterTemp.toFixed(1)}°C`
+                : hoveredItem.label}
+            </span>
             <span className="text-[#6d8a82]" aria-hidden="true">
               ·
             </span>
-            <span className="text-[#b9cdc5]">{hoveredItem.sublabel}</span>
+            <span className="text-[#b9cdc5]">
+              {hoveredItem.type === 'pool'
+                ? `Current water temperature · Click to adjust (Target ${knx.poolTargetTemp.toFixed(1)}°C)`
+                : hoveredItem.sublabel}
+            </span>
           </div>
         )}
 
@@ -1571,6 +1711,64 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38bdf8]/20 bg-[#0f1c17]/75 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#b9cdc5]">
+                    <Waves className="h-4 w-4 text-[#38bdf8]" />
+                    <span>Swimming Pool · Water Temperature</span>
+                    <span className="font-mono text-sm font-semibold tabular-nums text-[#eef5f2]">
+                      {knx.poolWaterTemp.toFixed(1)}°C
+                    </span>
+                    <span className="text-[11px] text-[#8fa8a0]">
+                      → Target {knx.poolTargetTemp.toFixed(1)}°C
+                    </span>
+                    {knx.poolHeaterOn && (
+                      <span className="rounded-full bg-[#f59e0b]/15 px-2 py-0.5 text-[10px] font-semibold text-[#fbbf24]">
+                        {Math.abs(knx.poolTargetTemp - knx.poolWaterTemp) < 0.05
+                          ? 'At Target'
+                          : knx.poolTargetTemp > knx.poolWaterTemp
+                          ? 'Heating'
+                          : 'Cooling'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSetPoolTarget(knx.poolTargetTemp - 0.5)}
+                      aria-label="Decrease pool target temperature"
+                      className="rounded-md bg-[#1a2f28] px-2.5 py-1 text-xs font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onTogglePoolHeater}
+                      className={`rounded-md px-3 py-1 text-xs font-medium cursor-pointer ${
+                        knx.poolHeaterOn
+                          ? 'bg-[#4CA585] text-[#07130f]'
+                          : 'bg-[#1a2f28] text-[#b9cdc5] hover:text-white'
+                      }`}
+                    >
+                      Pool Heater: {knx.poolHeaterOn ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSetPoolTarget(knx.poolTargetTemp + 0.5)}
+                      aria-label="Increase pool target temperature"
+                      className="rounded-md bg-[#1a2f28] px-2.5 py-1 text-xs font-semibold text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenOverlay({ type: 'pool_control' })}
+                      className="rounded-md bg-[#0ea5e9]/20 px-3 py-1 text-xs font-medium text-[#bae6fd] hover:bg-[#0ea5e9]/30 cursor-pointer"
+                    >
+                      Open Pool Control
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#0f1c17]/75 px-3 py-2">

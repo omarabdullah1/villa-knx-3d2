@@ -22,6 +22,7 @@ export type ActiveOverlay =
   | { type: 'hvac_dial'; roomId: RoomId }
   | { type: 'alexa'; roomId: RoomId }
   | { type: 'face_id'; roomId: RoomId; doorLabel: string }
+  | { type: 'pool_control' }
   | null;
 
 function nowTimeStr(): string {
@@ -122,6 +123,50 @@ export default function App() {
       if (alexaTimerRef.current) window.clearTimeout(alexaTimerRef.current);
     };
   }, []);
+
+  // Simulate pool heat pump gradually driving water temperature toward the setpoint
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setKnx((prev) => {
+        if (!prev.poolHeaterOn) return prev;
+        const diff = prev.poolTargetTemp - prev.poolWaterTemp;
+        if (Math.abs(diff) < 0.05) return prev;
+        const step = Math.min(Math.abs(diff), 0.2);
+        const nextTemp =
+          Math.round((prev.poolWaterTemp + Math.sign(diff) * step) * 10) / 10;
+        return { ...prev, poolWaterTemp: nextTemp };
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const handleSetPoolTarget = useCallback(
+    (temp: number) => {
+      const clamped = Math.max(18, Math.min(34, Math.round(temp * 2) / 2));
+      if (Math.abs(knxRef.current.poolTargetTemp - clamped) < 0.01) return;
+      knxAudio.playRelayClick(true);
+      setKnx((prev) => ({
+        ...prev,
+        activeScene: null,
+        poolTargetTemp: clamped,
+        poolHeaterOn:
+          prev.poolHeaterOn || Math.abs(clamped - prev.poolWaterTemp) > 0.05,
+      }));
+      pushLog('1/1/06', 'Pool Heat Pump', `Target Temperature Set to ${clamped.toFixed(1)}°C`);
+    },
+    [pushLog]
+  );
+
+  const handleTogglePoolHeater = useCallback(() => {
+    const next = !knxRef.current.poolHeaterOn;
+    knxAudio.playRelayClick(next);
+    setKnx((prev) => ({
+      ...prev,
+      activeScene: null,
+      poolHeaterOn: !prev.poolHeaterOn,
+    }));
+    pushLog('1/1/06', 'Pool Heat Pump', `Pool Heater ${next ? 'ON' : 'OFF'}`);
+  }, [pushLog]);
 
   const handleUpdateRoom = useCallback(
     (roomId: RoomId, patch: Partial<RoomKnxState>, logAction?: string) => {
@@ -354,6 +399,14 @@ export default function App() {
           gasValveShut: !prev.gasWaterAlert,
         }));
         pushLog('4/0/01', rmName, !current.gasWaterAlert ? 'Leak Alert! Valve Shut' : 'Sensor Reset');
+      } else if (item.type === 'pool') {
+        knxAudio.playRelayClick(true);
+        setActiveOverlay({ type: 'pool_control' });
+        pushLog(
+          '1/1/06',
+          'Pool Heat Pump',
+          `Pool Control Opened · Water ${current.poolWaterTemp.toFixed(1)}°C (Target ${current.poolTargetTemp.toFixed(1)}°C)`
+        );
       }
     },
     [handleToggleElevatorFloor, handleUpdateRoom, pushLog]
@@ -563,6 +616,8 @@ export default function App() {
           setKnx((prev) => ({ ...prev, outdoorHetafeOn: !prev.outdoorHetafeOn }));
           pushLog('1/1/05', 'Hetafe Lights', `Garden Lights ${!knx.outdoorHetafeOn ? 'ON' : 'OFF'}`);
         }}
+        onSetPoolTarget={handleSetPoolTarget}
+        onTogglePoolHeater={handleTogglePoolHeater}
         onTriggerLeakTest={() => {
           knxAudio.playLeakAlert();
           setKnx((prev) => ({
