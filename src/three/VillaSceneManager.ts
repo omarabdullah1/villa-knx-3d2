@@ -80,7 +80,7 @@ export class VillaSceneManager {
   // Player / Camera State
   private controlMode: CameraControlMode = 'walk';
   private floorView: FloorViewMode = 'both';
-  private walkPos = new THREE.Vector3(-0.6, 0, 7.6);
+  private walkPos = new THREE.Vector3(0.65, 0, 8.4);
   private walkYaw = 0; // 0 looks toward -Z (into villa)
   private walkPitch = 0.04;
   private keys = new Set<string>();
@@ -373,8 +373,19 @@ export class VillaSceneManager {
     let nextHover: HoveredInteractable | null = null;
     for (const hit of hits) {
       const info = this.villa.interactables.get(hit.object);
-      if (info) {
-        nextHover = info;
+      if (info && this.isInteractableOnActiveFloor(hit.object)) {
+        const roomState = this.knxState.rooms[info.roomId];
+        if (info.type === 'door' && roomState?.doorLocked) {
+          nextHover = {
+            ...info,
+            sublabel:
+              info.roomId === 'foyer'
+                ? 'Locked · Use wall Access Control (Face ID / PIN / Card) or ask Alexa to unlock'
+                : 'Locked · Unlock via Face ID reader or ask Alexa',
+          };
+        } else {
+          nextHover = info;
+        }
         break;
       }
     }
@@ -384,6 +395,38 @@ export class VillaSceneManager {
       this.renderer.domElement.style.cursor = nextHover ? 'pointer' : 'grab';
       this.callbacks.onHoverChange(nextHover);
     }
+  }
+
+  private isInteractableOnActiveFloor(obj: THREE.Object3D): boolean {
+    let owner: THREE.Object3D | null = null;
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (
+        cur === this.villa.firstFloorGroup ||
+        cur === this.villa.groundGroup ||
+        cur === this.villa.exteriorGroup ||
+        cur === this.villa.roofGroup
+      ) {
+        owner = cur;
+        break;
+      }
+      cur = cur.parent;
+    }
+    if (!owner) return true;
+    if (owner === this.villa.exteriorGroup) return true;
+
+    if (this.controlMode === 'walk') {
+      const playerFloor: FloorLevel = this.walkPos.y >= 2.2 ? 1 : 0;
+      return owner === (playerFloor === 1 ? this.villa.firstFloorGroup : this.villa.groundGroup);
+    }
+
+    if (this.floorView === 'ground') {
+      return owner === this.villa.groundGroup;
+    }
+    if (this.floorView === 'first') {
+      return owner === this.villa.firstFloorGroup;
+    }
+    return true;
   }
 
   public setKnxState(state: GlobalKnxState) {
@@ -398,8 +441,8 @@ export class VillaSceneManager {
     this.keys.clear();
     if (mode === 'orbit') {
       this.orbitControls.enabled = true;
-      this.orbitTransition.pos.set(17, 16, 19);
-      this.orbitTransition.target.set(0, 1.4, -1);
+      this.orbitTransition.pos.set(15, 15, 17);
+      this.orbitTransition.target.set(0, 1.4, -0.5);
       this.orbitTransition.active = true;
       this.applyFloorVisibility(this.floorView);
     } else {
@@ -440,12 +483,18 @@ export class VillaSceneManager {
     const room = ROOM_BOUNDS.find((r) => r.id === roomId);
     if (!room) return;
 
+    if (this.currentHover) {
+      this.currentHover = null;
+      this.callbacks.onHoverChange(null);
+    }
+
     if (this.controlMode === 'walk') {
       const [wx, wy, wz] = room.walkSpawn;
       this.walkPos.set(wx, wy, wz);
-      const [lx, , lz] = room.cameraPreset.lookAt;
+      const [lx, ly, lz] = room.cameraPreset.lookAt;
       this.walkYaw = Math.atan2(-(lx - wx), -(lz - wz));
-      this.walkPitch = 0;
+      const horiz = Math.hypot(lx - wx, lz - wz);
+      this.walkPitch = Math.atan2(ly - (wy + 1.65), Math.max(0.05, horiz));
       this.syncWalkCamera();
     } else {
       // Automatically switch floor cutaway if teleporting to Ground Floor room
@@ -790,24 +839,24 @@ export class VillaSceneManager {
 
     const nearBottomPir =
       this.controlMode === 'walk' &&
-      px >= 0.3 &&
-      px <= 1.75 &&
-      pz >= 0.25 &&
-      pz <= 1.5 &&
+      px >= 0.8 &&
+      px <= 2.2 &&
+      pz >= -0.6 &&
+      pz <= 0.5 &&
       py < 1.2;
     const nearTopPir =
       this.controlMode === 'walk' &&
-      px >= 0.3 &&
-      px <= 1.75 &&
-      pz >= -2.05 &&
-      pz <= -0.75 &&
+      px >= 0.8 &&
+      px <= 2.4 &&
+      pz >= -3.5 &&
+      pz <= -2.3 &&
       py > 2.7;
     const onStairs =
       this.controlMode === 'walk' &&
-      px >= 1.1 &&
-      px <= 4.75 &&
-      pz >= -2.05 &&
-      pz <= 1.45;
+      px >= 1.0 &&
+      px <= 4.05 &&
+      pz >= -3.5 &&
+      pz <= 0.5;
 
     stairs.bottomSensor.ledMat.emissive.setHex(nearBottomPir ? 0x38bdf8 : 0x10b981);
     stairs.bottomSensor.ledMat.emissiveIntensity = nearBottomPir ? 2.8 : 0.4;
@@ -952,10 +1001,10 @@ export class VillaSceneManager {
     // Carry player smoothly if standing inside elevator + Internal PIR Cabin Lighting
     const playerInElevator =
       this.controlMode === 'walk' &&
-      this.walkPos.x >= -3.95 &&
-      this.walkPos.x <= -2.45 &&
-      this.walkPos.z >= -1.55 &&
-      this.walkPos.z <= -0.05 &&
+      this.walkPos.x >= -3.81 &&
+      this.walkPos.x <= -2.25 &&
+      this.walkPos.z >= -1.38 &&
+      this.walkPos.z <= 0.18 &&
       Math.abs(this.walkPos.y - elev.currentY) < 0.85;
 
     if (playerInElevator && Math.abs(elev.currentY - prevY) > 0.0001) {
