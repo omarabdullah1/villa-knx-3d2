@@ -321,7 +321,8 @@ export function buildVillaScene(
     rotY: number,
     width: number,
     floor: FloorLevel,
-    isLuxuryEntrance = false
+    isLuxuryEntrance = false,
+    swingSign: 1 | -1 = 1
   ) {
     const frame = new THREE.Group();
     frame.position.set(x, baseY, z);
@@ -567,7 +568,148 @@ export function buildVillaScene(
       targetAngle: 0,
       currentAngle: 0,
       closedAngle: 0,
-      openAngle: Math.PI * 0.48,
+      openAngle: Math.PI * 0.48 * swingSign,
+      lockLedMat,
+      collider,
+    });
+  }
+
+  // Double-leaf glazed French door set along an east-west wall (plan X axis).
+  // swingSign 1 = leaves swing north (-Z / inward), -1 = south (+Z).
+  function addGlassFrenchDoor(
+    parent: THREE.Group,
+    id: string,
+    roomId: RoomId,
+    label: string,
+    px: number,
+    pz: number,
+    width: number,
+    floor: FloorLevel,
+    swingSign: 1 | -1 = 1
+  ) {
+    const x = ax(px);
+    const z = az(pz);
+    const baseY = FLOOR_HEIGHT;
+    const doorH = 2.55;
+    const frame = new THREE.Group();
+    frame.position.set(x, baseY, z);
+    frame.rotation.y = Math.PI / 2; // local Z runs along world +X
+    parent.add(frame);
+
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.17, doorH + 0.08, 0.09), mats.darkMetal);
+    jamb.position.set(0, (doorH + 0.08) / 2, -width / 2 - 0.045);
+    frame.add(jamb);
+    const jambR = jamb.clone();
+    jambR.position.z = width / 2 + 0.045;
+    frame.add(jambR);
+
+    const header = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, width + 0.18), mats.darkMetal);
+    header.position.set(0, doorH + 0.06, 0);
+    frame.add(header);
+
+    const transomH = WALL_HEIGHT - (doorH + 0.12);
+    if (transomH > 0.05) {
+      const transom = new THREE.Mesh(new THREE.BoxGeometry(0.19, transomH, width + 0.18), mats.plaster);
+      transom.position.set(0, doorH + 0.12 + transomH / 2, 0);
+      frame.add(transom);
+    }
+
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, width + 0.2), mats.brass);
+    sill.position.y = 0.0125;
+    frame.add(sill);
+
+    const lockLedMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x10b981,
+        emissiveIntensity: 1.4,
+      })
+    );
+
+    const leafW = width / 2 - 0.015;
+    const buildLeaf = (leafPivot: THREE.Group, dirSign: 1 | -1) => {
+      const centerZ = dirSign * (leafW / 2);
+      const leafH = doorH - 0.12;
+      const cy = 0.08 + leafH / 2;
+
+      const stileOuter = new THREE.Mesh(new THREE.BoxGeometry(0.065, leafH, 0.075), mats.darkMetal);
+      stileOuter.position.set(0, cy, dirSign * 0.04);
+      stileOuter.castShadow = true;
+      leafPivot.add(stileOuter);
+
+      const stileInner = new THREE.Mesh(new THREE.BoxGeometry(0.065, leafH, 0.075), mats.darkMetal);
+      stileInner.position.set(0, cy, dirSign * (leafW - 0.04));
+      stileInner.castShadow = true;
+      leafPivot.add(stileInner);
+
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.1, leafW - 0.1), mats.darkMetal);
+      railTop.position.set(0, 0.08 + leafH - 0.05, centerZ);
+      leafPivot.add(railTop);
+
+      const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.12, leafW - 0.1), mats.darkMetal);
+      railBot.position.set(0, 0.08 + 0.06, centerZ);
+      leafPivot.add(railBot);
+
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.02, leafH - 0.24, leafW - 0.16), mats.glass);
+      pane.position.set(0, cy, centerZ);
+      pane.renderOrder = 4;
+      leafPivot.add(pane);
+
+      const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32, 10), mats.brass);
+      pull.position.set(0.055, 1.12, dirSign * (leafW - 0.13));
+      leafPivot.add(pull);
+      const pullIn = pull.clone();
+      pullIn.position.x = -0.055;
+      leafPivot.add(pullIn);
+
+      const hit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, leafH, leafW),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.set(0, cy, centerZ);
+      leafPivot.add(hit);
+      registerInteractable(hit, {
+        id: dirSign === 1 ? id : `${id}-r`,
+        type: 'door',
+        roomId,
+        label,
+        sublabel: 'Click or press E to open / close French doors',
+      });
+    };
+
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0, -width / 2);
+    frame.add(pivot);
+    buildLeaf(pivot, 1);
+
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.012), lockLedMat);
+    led.position.set(0.036, 1.32, -width / 2 + leafW - 0.12);
+    pivot.add(led);
+
+    const pivotRight = new THREE.Group();
+    pivotRight.position.set(0, 0, width / 2);
+    frame.add(pivotRight);
+    buildLeaf(pivotRight, -1);
+
+    const collider: ColliderBox = {
+      minX: x - width / 2 - 0.14,
+      maxX: x + width / 2 + 0.14,
+      minZ: z - 0.2,
+      maxZ: z + 0.2,
+      floor,
+      doorId: id,
+    };
+    colliders.push(collider);
+
+    doors.push({
+      id,
+      roomId,
+      pivot,
+      pivotRight,
+      targetAngle: 0,
+      currentAngle: 0,
+      closedAngle: 0,
+      openAngle: Math.PI * 0.48 * swingSign,
       lockLedMat,
       collider,
     });
@@ -774,8 +916,9 @@ export function buildVillaScene(
     rotY: number,
     width: number,
     floor: FloorLevel,
-    isLuxury = false
-  ) => addSmartDoor(parent, id, roomId, label, ax(px), az(pz), baseY, rotY, width, floor, isLuxury);
+    isLuxury = false,
+    swingSign: 1 | -1 = 1
+  ) => addSmartDoor(parent, id, roomId, label, ax(px), az(pz), baseY, rotY, width, floor, isLuxury, swingSign);
   const frPlan = (
     parent: THREE.Group,
     id: string,
@@ -1453,11 +1596,11 @@ export function buildVillaScene(
   colliders.push({ minX: ax(9.94), maxX: ax(12.26), minZ: az(8.48) - 0.08, maxZ: az(8.48) + 0.08, floor: 1 });
 
   // =========================================================================
-  // PANORAMIC GLASS RESIDENTIAL ELEVATOR (center plan 4.95, 7.575 -> elevX -3.25, elevZ -0.85)
-  // GF doors open east onto corridor plan X 5.77..7.25
+  // PANORAMIC GLASS RESIDENTIAL ELEVATOR (center plan 5.17, 7.85 -> elevX -3.03, elevZ -0.60)
+  // Shaft plan X 4.32..6.02, Z 7.00..8.70; doors open east onto landing plan X 6.0..7.25
   // =========================================================================
-  const elevX = -3.25;
-  const elevZ = -0.85;
+  const elevX = -3.03;
+  const elevZ = -0.60;
   const shaftGroup = new THREE.Group();
   shaftGroup.position.set(elevX, 0, elevZ);
   groundGroup.add(shaftGroup);
@@ -2174,14 +2317,22 @@ export function buildVillaScene(
     parent.add(slab);
   }
 
-  // Main FF slab (app x -8.0..8.0, z -6.9..4.6) cut around elevator shaft and stairwell void
-  add1fSlab(-8.0, -6.9, -4.1, 4.6, mats.chevronOak);
-  add1fSlab(-4.1, -6.9, -2.4, -1.7, mats.chevronOak);
-  add1fSlab(-4.1, 0.0, -2.4, 4.6, mats.chevronOak);
-  add1fSlab(-2.4, -6.9, 1.74, 4.6, mats.chevronOak);
-  add1fSlab(1.74, -6.9, 4.06, -3.42, mats.chevronOak);
-  add1fSlab(1.74, 0.19, 4.06, 4.6, mats.chevronOak);
-  add1fSlab(4.06, -6.9, 8.0, 4.6, mats.chevronOak);
+  // Main FF slab (app x -8.0..8.0, z -6.9..4.6) cut around elevator shaft,
+  // stairwell void and Rossella open-air loggia recess (app x -6.45..-3.52, z 2.50..3.95)
+  add1fSlab(-8.0, -6.9, 8.0, -3.42, mats.chevronOak);
+  add1fSlab(-8.0, -3.42, 1.74, -1.37, mats.chevronOak);
+  add1fSlab(4.06, -3.42, 8.0, -1.37, mats.chevronOak);
+  add1fSlab(-8.0, -1.37, -3.8, 0.17, mats.chevronOak);
+  add1fSlab(-2.26, -1.37, 1.74, 0.17, mats.chevronOak);
+  add1fSlab(4.06, -1.37, 8.0, 0.17, mats.chevronOak);
+  add1fSlab(-8.0, 0.17, 1.74, 0.19, mats.chevronOak);
+  add1fSlab(4.06, 0.17, 8.0, 0.19, mats.chevronOak);
+  add1fSlab(-8.0, 0.19, 8.0, 2.5, mats.chevronOak);
+  add1fSlab(-8.0, 2.5, -6.45, 3.95, mats.chevronOak);
+  add1fSlab(-3.52, 2.5, 8.0, 3.95, mats.chevronOak);
+  add1fSlab(-8.0, 3.95, 8.0, 4.6, mats.chevronOak);
+  // Rossella open-air loggia recess deck
+  add1fSlab(-6.45, 2.5, -3.52, 3.95, mats.travertine);
   // North wing (Alessandro / Family Living)
   add1fSlab(-3.98, -8.55, 4.06, -6.9, mats.chevronOak);
   // North balcony
@@ -2190,10 +2341,9 @@ export function buildVillaScene(
   add1fSlab(-9.0, 0.35, -7.99, 4.6, mats.travertine);
 
   // FF Bath floor overlays
-  addFloorOverlay(firstFloorGroup, ax(0.5), az(1.8), ax(5.3), az(3.2), FLOOR_HEIGHT, mats.travertine); // NW bath
-  addFloorOverlay(firstFloorGroup, ax(12.62), az(9.32), ax(15.92), az(12.55), FLOOR_HEIGHT, mats.travertine); // Master bath
-  addFloorOverlay(firstFloorGroup, ax(7.4), az(8.78), ax(10.66), az(12.9), FLOOR_HEIGHT, mats.diamondBw); // Rebecca bath
-  addFloorOverlay(firstFloorGroup, ax(12.62), az(8.78), ax(15.92), az(9.17), FLOOR_HEIGHT, mats.travertine); // Master bath north strip
+  addFloorOverlay(firstFloorGroup, ax(0.55), az(1.82), ax(4.22), az(3.12), FLOOR_HEIGHT, mats.travertine); // NW bath
+  addFloorOverlay(firstFloorGroup, ax(12.62), az(9.33), ax(15.93), az(12.58), FLOOR_HEIGHT, mats.travertine); // Master bath
+  addFloorOverlay(firstFloorGroup, ax(10.82), az(8.78), ax(12.37), az(12.7), FLOOR_HEIGHT, mats.diamondBw); // Rebecca bath
 
   // GF Roof Caps / soffits for single-storey areas outside FF footprint
   add1fSlab(-8.0, -8.45, -3.98, -6.9, mats.walnutSlats, roofGroup); // Over Living 01 north strip
@@ -2204,9 +2354,6 @@ export function buildVillaScene(
   const nSoffitLed = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.03, 0.05), facadeGlowMat);
   nSoffitLed.position.set(-0.2, FLOOR_HEIGHT - SLAB_THICKNESS - 0.01, -8.47);
   roofGroup.add(nSoffitLed);
-
-  // Master bedroom west wall (shared with Family Living / Upper Hall)
-  wPlan(firstFloorGroup, 12.38, 1.68, 12.38, 4.75, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
 
   // ================= FIRST FLOOR PERIMETER WALLS & WINDOWS =================
   // Alessandro north wall (plan Z=0) with two windows
@@ -2220,20 +2367,22 @@ export function buildVillaScene(
   wPlan(firstFloorGroup, 8.07, 0.0, 8.6, 0.0, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
   gPlan(firstFloorGroup, 8.6, 0.0, 11.6, 0.0, FLOOR_HEIGHT, WALL_HEIGHT, 1, true);
   wPlan(firstFloorGroup, 11.6, 0.0, 12.0, 0.0, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  // Family Living east exterior return wall down to master north wall
+  wPlan(firstFloorGroup, 12.0, 0.0, 12.0, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
 
-  // Master bedroom north wall
-  wPlan(firstFloorGroup, 12.0, 1.68, 16.0, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
+  // Master bedroom north wall (Master suite is open to Family Living to the west)
+  wPlan(firstFloorGroup, 12.0, 1.68, 16.07, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
 
-  // West outer wall (X=0.355) with windows
+  // West outer wall (X=0.355) with windows (ends at Z=10.95 where Rossella loggia recess begins)
   wPlan(firstFloorGroup, 0.355, 1.56, 0.355, 2.58, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
   gPlan(firstFloorGroup, 0.355, 2.58, 0.355, 3.05, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
   wPlan(firstFloorGroup, 0.355, 3.05, 0.355, 3.85, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
   gPlan(firstFloorGroup, 0.355, 3.85, 0.355, 4.2, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 0.355, 4.2, 0.355, 7.51, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
-  gPlan(firstFloorGroup, 0.355, 7.51, 0.355, 7.95, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 0.355, 7.95, 0.355, 10.1, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
-  gPlan(firstFloorGroup, 0.355, 10.1, 0.355, 10.55, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 0.355, 10.55, 0.355, 13.04, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
+  wPlan(firstFloorGroup, 0.355, 4.2, 0.355, 7.52, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
+  gPlan(firstFloorGroup, 0.355, 7.52, 0.355, 8.23, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 0.355, 8.23, 0.355, 10.12, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
+  gPlan(firstFloorGroup, 0.355, 10.12, 0.355, 10.82, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 0.355, 10.82, 0.355, 10.95, FLOOR_HEIGHT, WALL_HEIGHT, 0.29, 1);
 
   // East outer wall (X=16.07) with windows
   wPlan(firstFloorGroup, 16.07, 1.56, 16.07, 2.04, FLOOR_HEIGHT, WALL_HEIGHT, 0.28, 1);
@@ -2242,22 +2391,43 @@ export function buildVillaScene(
   gPlan(firstFloorGroup, 16.07, 10.85, 16.07, 12.45, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
   wPlan(firstFloorGroup, 16.07, 12.45, 16.07, 12.87, FLOOR_HEIGHT, WALL_HEIGHT, 0.28, 1);
 
-  // South walls
-  wPlan(firstFloorGroup, 0.21, 12.835, 1.7, 12.835, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  gPlan(firstFloorGroup, 1.7, 12.835, 3.4, 12.835, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 3.4, 12.835, 4.49, 12.835, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
+  // ---- South facade: Rossella suite + open-air loggia recess ----
+  // Rossella south wall at Z=10.95: solid + full-width sliding glass to loggia
+  wPlan(firstFloorGroup, 0.21, 10.95, 1.82, 10.95, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  gPlan(firstFloorGroup, 1.82, 10.95, 4.7, 10.95, FLOOR_HEIGHT, WALL_HEIGHT, 1, true);
+  // Loggia recess west boundary wall
+  wPlan(firstFloorGroup, 1.7, 10.95, 1.7, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  // Loggia recess south boundary wall with W-05 window (X 2.02..2.66)
+  wPlan(firstFloorGroup, 1.7, 12.565, 2.02, 12.565, FLOOR_HEIGHT, WALL_HEIGHT, 0.23, 1);
+  gPlan(firstFloorGroup, 2.02, 12.565, 2.66, 12.565, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 2.66, 12.565, 3.57, 12.565, FLOOR_HEIGHT, WALL_HEIGHT, 0.23, 1);
+  // Recess column (plan X 3.58..3.92) + AC/service enclosure (plan X 4.0..4.68, Z 12.42..12.90)
+  wPlan(firstFloorGroup, 3.57, 12.565, 4.0, 12.565, FLOOR_HEIGHT, WALL_HEIGHT, 0.27, 1);
+  wPlan(firstFloorGroup, 4.0, 12.66, 4.68, 12.66, FLOOR_HEIGHT, WALL_HEIGHT, 0.48, 1);
 
-  wPlan(firstFloorGroup, 3.69, 12.975, 4.1, 12.975, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
-  gPlan(firstFloorGroup, 4.1, 12.975, 5.0, 12.975, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 5.0, 12.975, 5.9, 12.975, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
-  gPlan(firstFloorGroup, 5.9, 12.975, 6.8, 12.975, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 6.8, 12.975, 7.29, 12.975, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
+  // ---- South facade: Rebecca bath at Z=12.70 (W-07 window X 11.08..11.73) ----
+  wPlan(firstFloorGroup, 9.65, 12.7, 10.05, 12.7, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  wPlan(firstFloorGroup, 10.05, 12.7, 10.32, 12.7, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  wPlan(firstFloorGroup, 10.32, 12.7, 11.08, 12.7, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  gPlan(firstFloorGroup, 11.08, 12.7, 11.73, 12.7, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 11.73, 12.7, 12.6, 12.7, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
 
-  wPlan(firstFloorGroup, 10.77, 12.725, 13.1, 12.725, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  gPlan(firstFloorGroup, 13.1, 12.725, 14.2, 12.725, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 14.2, 12.725, 14.8, 12.725, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  gPlan(firstFloorGroup, 14.8, 12.725, 15.8, 12.725, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
-  wPlan(firstFloorGroup, 15.8, 12.725, 15.94, 12.725, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
+  // ---- South facade: Master spa bath at Z=12.82 ----
+  wPlan(firstFloorGroup, 12.2, 12.82, 14.37, 12.82, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  gPlan(firstFloorGroup, 14.37, 12.82, 15.93, 12.82, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 15.93, 12.82, 16.07, 12.82, FLOOR_HEIGHT, WALL_HEIGHT, 0.28, 1);
+
+  // ---- South facade: Rebecca bedroom at Z=12.92 (window + glazing + inward French doors) ----
+  wPlan(firstFloorGroup, 4.68, 12.92, 6.0, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  gPlan(firstFloorGroup, 6.0, 12.92, 6.27, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 6.27, 12.92, 6.33, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  gPlan(firstFloorGroup, 6.33, 12.92, 6.57, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 6.57, 12.92, 7.29, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  gPlan(firstFloorGroup, 7.29, 12.92, 8.15, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 8.15, 12.92, 8.28, 12.92, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  addGlassFrenchDoor(firstFloorGroup, 'door-rebecca_french', 'rebecca_bed', "Rebecca's French Doors", 8.965, 12.92, 1.37, 1);
+  // East return jamb connecting stepped facade (Z 12.70 -> 12.92)
+  wPlan(firstFloorGroup, 9.71, 12.7, 9.71, 13.03, FLOOR_HEIGHT, WALL_HEIGHT, 0.12, 1);
 
   // North balcony low parapet + glass railings + colliders
   wPlan(firstFloorGroup, 7.45, -1.9, 7.7, -1.9, FLOOR_HEIGHT, 1.05, 0.22, 1, mats.travertine);
@@ -2290,9 +2460,9 @@ export function buildVillaScene(
   wPlan(firstFloorGroup, 4.3, 1.16, 4.3, 3.27, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
   wPlan(firstFloorGroup, 4.3, 4.57, 4.3, 5.42, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
 
-  // South wall of Alessandro / Family Living at plan Z=4.87
-  wPlan(firstFloorGroup, 4.22, 4.87, 6.05, 4.87, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
-  dPlan(firstFloorGroup, 'door-alessandro_bed', 'alessandro_bed', "Alessandro's Suite Door", 6.5, 4.87, FLOOR_HEIGHT, Math.PI / 2, 0.9, 1);
+  // South wall of Alessandro / Family Living at plan Z=4.87 (upper hall opens east of X=5.92)
+  wPlan(firstFloorGroup, 5.61, 4.87, 6.05, 4.87, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
+  dPlan(firstFloorGroup, 'door-alessandro_bed', 'alessandro_bed', "Alessandro's Suite Door", 6.5, 4.87, FLOOR_HEIGHT, Math.PI / 2, 0.9, 1, false, 1);
   wPlan(firstFloorGroup, 6.95, 4.87, 8.66, 4.87, FLOOR_HEIGHT, WALL_HEIGHT, 0.22, 1);
   // Open hall portal 8.66..9.94
   const hallPortalHeader = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.14, 0.24), mats.darkMetal);
@@ -2309,60 +2479,59 @@ export function buildVillaScene(
   wPlan(firstFloorGroup, 0.21, 1.68, 1.5, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
   gPlan(firstFloorGroup, 1.5, 1.68, 2.2, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
   wPlan(firstFloorGroup, 2.2, 1.68, 4.38, 1.68, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
+  // X=2.9 is a short return stub off the north wall, not a full partition
   wPlan(firstFloorGroup, 0.5, 3.2, 3.25, 3.2, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
-  dPlan(firstFloorGroup, 'door-alessandro_bath', 'alessandro_bed', 'NW Bath Door', 3.65, 3.2, FLOOR_HEIGHT, Math.PI / 2, 0.8, 1);
-  wPlan(firstFloorGroup, 2.9, 1.8, 2.9, 3.12, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
+  dPlan(firstFloorGroup, 'door-alessandro_bath', 'alessandro_bed', 'NW Bath Door', 3.65, 3.2, FLOOR_HEIGHT, Math.PI / 2, 0.8, 1, false, 1);
+  wPlan(firstFloorGroup, 2.9, 1.8, 2.9, 2.36, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
   // Shared Rossella / NW wing wall
   wPlan(firstFloorGroup, 0.21, 5.335, 5.92, 5.335, FLOOR_HEIGHT, WALL_HEIGHT, 0.17, 1);
 
-  // Rossella east wall (with door and gap for lift/lobby)
-  wPlan(firstFloorGroup, 4.68, 5.42, 4.68, 5.6, FLOOR_HEIGHT, WALL_HEIGHT, 0.36, 1);
-  dPlan(firstFloorGroup, 'door-rossella_bed', 'rossella_bed', "Rossella's Suite Door", 4.68, 6.05, FLOOR_HEIGHT, 0, 0.9, 1);
-  wPlan(firstFloorGroup, 4.68, 6.5, 4.68, 6.75, FLOOR_HEIGHT, WALL_HEIGHT, 0.36, 1);
-  wPlan(firstFloorGroup, 4.68, 8.45, 4.68, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.36, 1);
+  // Rossella vestibule / lift lobby: thick wall block at X=5.765, door on vertical wall
+  // opening Z 5.95..6.85 hinged north and swinging west into the suite vestibule
   wPlan(firstFloorGroup, 5.765, 4.74, 5.765, 5.96, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  // Lift lobby small wall stub south of shaft to hall? (open at Z 5.96..6.87)
+  dPlan(firstFloorGroup, 'door-rossella_bed', 'rossella_bed', "Rossella's Suite Door", 5.78, 6.41, FLOOR_HEIGHT, 0, 0.9, 1, false, -1);
+  wPlan(firstFloorGroup, 5.765, 6.86, 5.765, 7.0, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
+  // Rossella east wall along loggia recess to south facade
+  wPlan(firstFloorGroup, 4.68, 8.45, 4.68, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.36, 1);
 
-  // Master bedroom / dressing / bath walls
-  wPlan(firstFloorGroup, 12.38, 4.75, 12.38, 8.5, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
-  wPlan(firstFloorGroup, 12.26, 8.63, 12.5, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  dPlan(firstFloorGroup, 'door-master_bed', 'master_bed', 'Master Suite Door', 12.95, 8.63, FLOOR_HEIGHT, Math.PI / 2, 0.9, 1);
-  wPlan(firstFloorGroup, 13.4, 8.63, 16.2, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  wPlan(firstFloorGroup, 12.495, 8.78, 12.495, 10.2, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
-  dPlan(firstFloorGroup, 'door-master_dressing', 'master_bath', 'Master Dressing Door', 12.495, 10.65, FLOOR_HEIGHT, 0, 0.9, 1);
-  wPlan(firstFloorGroup, 12.495, 11.1, 12.495, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
-  // Master bath internal partition with wide opening
-  wPlan(firstFloorGroup, 12.62, 9.245, 14.2, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
-  wPlan(firstFloorGroup, 15.2, 9.245, 16.0, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
+  // Master suite: continuous stairwell-east / master-west wall, then solid west wall to south facade
+  wPlan(firstFloorGroup, 12.38, 4.75, 12.38, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.24, 1);
+  wPlan(firstFloorGroup, 12.495, 8.63, 12.495, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.25, 1);
+  // Master bath partition at Z=9.245: solid | door (opens south into bath) | pier | fixed glazing | wall
+  wPlan(firstFloorGroup, 12.47, 9.245, 13.07, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 0.18, 1);
+  dPlan(firstFloorGroup, 'door-master_bath', 'master_bath', 'Master Bath Door', 13.515, 9.245, FLOOR_HEIGHT, Math.PI / 2, 0.89, 1, false, -1);
+  wPlan(firstFloorGroup, 13.96, 9.245, 14.21, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 0.18, 1);
+  gPlan(firstFloorGroup, 14.21, 9.245, 15.47, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 1, false);
+  wPlan(firstFloorGroup, 15.47, 9.245, 16.07, 9.245, FLOOR_HEIGHT, WALL_HEIGHT, 0.18, 1);
 
-  // Rebecca / bath / dressing north wall at plan Z=8.63
-  wPlan(firstFloorGroup, 4.49, 8.63, 6.06, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  dPlan(firstFloorGroup, 'door-rebecca_bed', 'rebecca_bed', "Rebecca's Suite Door", 6.51, 8.63, FLOOR_HEIGHT, Math.PI / 2, 0.9, 1);
-  wPlan(firstFloorGroup, 6.96, 8.63, 10.82, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
-  // Rebecca / bath divider (with door)
-  wPlan(firstFloorGroup, 7.325, 8.78, 7.325, 9.3, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
-  dPlan(firstFloorGroup, 'door-rebecca_bath', 'rebecca_bed', "Rebecca's Bath Door", 7.325, 9.75, FLOOR_HEIGHT, 0, 0.9, 1);
-  wPlan(firstFloorGroup, 7.325, 10.2, 7.325, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
-  // Bath / master dressing wall
-  wPlan(firstFloorGroup, 10.74, 8.78, 10.74, 12.9, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
+  // Rebecca / bath north wall at plan Z=8.63
+  wPlan(firstFloorGroup, 4.49, 8.63, 6.05, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
+  dPlan(firstFloorGroup, 'door-rebecca_bed', 'rebecca_bed', "Rebecca's Suite Door", 6.5, 8.63, FLOOR_HEIGHT, Math.PI / 2, 0.9, 1, false, -1);
+  wPlan(firstFloorGroup, 6.96, 8.63, 12.37, 8.63, FLOOR_HEIGHT, WALL_HEIGHT, 0.3, 1);
+  // Rebecca bath west wall at X=10.74 with door opening Z 8.88..9.76 (opens east into bath)
+  wPlan(firstFloorGroup, 10.74, 8.55, 10.74, 8.88, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
+  dPlan(firstFloorGroup, 'door-rebecca_bath', 'rebecca_bed', "Rebecca's Bath Door", 10.74, 9.32, FLOOR_HEIGHT, 0, 0.88, 1, false, 1);
+  wPlan(firstFloorGroup, 10.74, 9.76, 10.74, 12.82, FLOOR_HEIGHT, WALL_HEIGHT, 0.16, 1);
+  // Partial freestanding TV partition inside Rebecca bedroom
+  wPlan(firstFloorGroup, 7.325, 9.43, 7.325, 12.11, FLOOR_HEIGHT, WALL_HEIGHT, 0.15, 1);
 
-  // Face detection readers
-  frPlan(firstFloorGroup, 'face-alessandro_bed', 'alessandro_bed', "ALESSANDRO'S SUITE", 7.35, FLOOR_HEIGHT + 1.46, 5.06, Math.PI, 1);
-  frPlan(firstFloorGroup, 'face-master_bed', 'master_bed', 'MASTER SUITE', 13.45, FLOOR_HEIGHT + 1.46, 8.42, Math.PI, 1);
-  frPlan(firstFloorGroup, 'face-rossella_bed', 'rossella_bed', "ROSSELLA'S SUITE", 4.94, FLOOR_HEIGHT + 1.46, 5.95, Math.PI / 2, 1);
-  frPlan(firstFloorGroup, 'face-rebecca_bed', 'rebecca_bed', "REBECCA'S SUITE", 6.98, FLOOR_HEIGHT + 1.46, 8.42, Math.PI, 1);
-  frPlan(firstFloorGroup, 'face-master_bath', 'master_bath', 'MASTER SPA', 13.5, FLOOR_HEIGHT + 1.46, 8.8, Math.PI, 1);
-  frPlan(firstFloorGroup, 'face-rebecca_bath', 'rebecca_bed', "REBECCA BATH", 7.10, FLOOR_HEIGHT + 1.46, 9.75, -Math.PI / 2, 1);
+  // Face detection readers (mounted flush on wall faces, upright)
+  frPlan(firstFloorGroup, 'face-alessandro_bed', 'alessandro_bed', "ALESSANDRO'S SUITE", 7.35, FLOOR_HEIGHT + 1.46, 4.98, 0, 1);
+  frPlan(firstFloorGroup, 'face-master_bed', 'master_bed', 'MASTER SUITE', 12.84, FLOOR_HEIGHT + 1.46, 9.155, Math.PI, 1);
+  frPlan(firstFloorGroup, 'face-rossella_bed', 'rossella_bed', "ROSSELLA'S SUITE", 5.915, FLOOR_HEIGHT + 1.46, 5.74, Math.PI / 2, 1);
+  frPlan(firstFloorGroup, 'face-rebecca_bed', 'rebecca_bed', "REBECCA'S SUITE", 7.15, FLOOR_HEIGHT + 1.46, 8.48, Math.PI, 1);
+  frPlan(firstFloorGroup, 'face-master_bath', 'master_bath', 'MASTER SPA', 14.08, FLOOR_HEIGHT + 1.46, 9.335, 0, 1);
+  frPlan(firstFloorGroup, 'face-rebecca_bath', 'rebecca_bed', 'REBECCA BATH', 10.48, FLOOR_HEIGHT + 1.46, 8.78, 0, 1);
 
   // ================= FIRST FLOOR DECOR & KNX HARDWARE =================
 
   // --- UPPER HALL ---
-  addWallKnxCluster(firstFloorGroup, 'upper_hall', 'UPPER HALL LCD', 0.4, FLOOR_HEIGHT + 1.38, az(4.99), 0, false);
+  addWallKnxCluster(firstFloorGroup, 'upper_hall', 'UPPER HALL LCD', ax(8.4), FLOOR_HEIGHT + 1.38, az(4.98), 0, false);
   const hallConsole = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.78, 0.42), mats.walnut);
-  hallConsole.position.set(0.4, FLOOR_HEIGHT + 0.39, az(5.2));
+  hallConsole.position.set(ax(8.0), FLOOR_HEIGHT + 0.39, az(5.2));
   firstFloorGroup.add(hallConsole);
   const upperAlexa = createAlexaSpeaker(mats);
-  upperAlexa.group.position.set(0.4, FLOOR_HEIGHT + 0.78, az(5.2));
+  upperAlexa.group.position.set(ax(8.0), FLOOR_HEIGHT + 0.78, az(5.2));
   firstFloorGroup.add(upperAlexa.group);
   registerInteractable(upperAlexa.hitbox, {
     id: 'alexa-upper_hall',
@@ -2376,15 +2545,15 @@ export function buildVillaScene(
   // --- ALESSANDRO'S RM, NW DRESSING & NW BATH ---
   const alessandroBed = createLuxuryBed(mats, mats.boucleWarmGray, false);
   alessandroBed.rotation.y = Math.PI / 2;
-  alessandroBed.position.set(-2.55, FLOOR_HEIGHT, -6.0);
+  alessandroBed.position.set(ax(5.54), FLOOR_HEIGHT, -6.0);
   firstFloorGroup.add(alessandroBed);
   const beanBag = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 10), mats.velvetTaupe);
   beanBag.scale.set(1.1, 0.72, 1.1);
-  beanBag.position.set(-1.05, FLOOR_HEIGHT + 0.3, -7.35);
+  beanBag.position.set(ax(6.55), FLOOR_HEIGHT + 0.3, az(0.85));
   beanBag.castShadow = true;
   firstFloorGroup.add(beanBag);
   const alessandroTv = createSmartTvUnit(mats, tvAnimator.texture, 1.45, 0.84, true);
-  alessandroTv.group.position.set(-0.40, FLOOR_HEIGHT, -6.0);
+  alessandroTv.group.position.set(ax(7.92), FLOOR_HEIGHT, -6.0);
   alessandroTv.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(alessandroTv.group);
   registerInteractable(alessandroTv.hitbox, {
@@ -2399,20 +2568,18 @@ export function buildVillaScene(
   const alessWardrobe = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.45, 0.55), mats.walnutSlats);
   alessWardrobe.position.set(-5.9, FLOOR_HEIGHT + 1.225, -3.52);
   firstFloorGroup.add(alessWardrobe);
+  // Coffee bar along the bath south wall in the NW dressing lounge (flush to face Z=3.28)
   const alessCoffee = createSmegCoffeeCorner(mats);
-  alessCoffee.position.set(-4.15, FLOOR_HEIGHT, -3.55);
-  alessCoffee.rotation.y = Math.PI;
+  alessCoffee.position.set(ax(1.5), FLOOR_HEIGHT, az(3.57));
+  alessCoffee.rotation.y = 0;
   firstFloorGroup.add(alessCoffee);
 
   const alessVanity = createDoubleVanity(mats, 1.4, mats.marble);
-  alessVanity.position.set(-6.85, FLOOR_HEIGHT, -6.34);
+  alessVanity.position.set(-6.85, FLOOR_HEIGHT, az(2.09));
   firstFloorGroup.add(alessVanity);
-  const alessShowerGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.3, 1.2), mats.glass);
-  alessShowerGlass.position.set(-5.45, FLOOR_HEIGHT + 1.15, -5.95);
-  firstFloorGroup.add(alessShowerGlass);
 
   const alessandroCurtain = createMotorizedCurtains(mats, 2.2, 3.2);
-  alessandroCurtain.group.position.set(ax(5.8), FLOOR_HEIGHT, az(-0.18));
+  alessandroCurtain.group.position.set(ax(5.8), FLOOR_HEIGHT, az(0.17));
   firstFloorGroup.add(alessandroCurtain.group);
   registerInteractable(alessandroCurtain.hitbox, {
     id: 'curtain-alessandro_bed',
@@ -2423,15 +2590,15 @@ export function buildVillaScene(
   });
   roomRigs.alessandro_bed.curtains.push(alessandroCurtain);
 
-  addWallKnxCluster(firstFloorGroup, 'alessandro_bed', 'ALESSANDRO RM', -0.30, FLOOR_HEIGHT + 1.38, -5.5, -Math.PI / 2, true);
+  addWallKnxCluster(firstFloorGroup, 'alessandro_bed', 'ALESSANDRO RM', ax(7.92), FLOOR_HEIGHT + 1.38, az(4.10), -Math.PI / 2, true);
   const hvacAless = createHvacDiffuser(mats, 1.4);
   hvacAless.group.rotation.y = -Math.PI / 2;
-  hvacAless.group.position.set(-0.38, FLOOR_HEIGHT + 3.05, -5.2);
+  hvacAless.group.position.set(ax(7.83), FLOOR_HEIGHT + 3.05, az(4.05));
   firstFloorGroup.add(hvacAless.group);
   roomRigs.alessandro_bed.hvacs.push(hvacAless);
 
   const alessAlexa = createAlexaSpeaker(mats);
-  alessAlexa.group.position.set(-2.55, FLOOR_HEIGHT + 0.48, -4.55);
+  alessAlexa.group.position.set(ax(2.20), FLOOR_HEIGHT + 0.91, az(3.57));
   firstFloorGroup.add(alessAlexa.group);
   registerInteractable(alessAlexa.hitbox, {
     id: 'alexa-alessandro_bed',
@@ -2454,7 +2621,7 @@ export function buildVillaScene(
   famDresser.position.set(2.5, FLOOR_HEIGHT + 0.4, -3.97);
   firstFloorGroup.add(famDresser);
   const famTv = createSmartTvUnit(mats, tvAnimator.texture, 1.75, 1.0, true);
-  famTv.group.position.set(-0.04, FLOOR_HEIGHT, -5.6);
+  famTv.group.position.set(ax(8.07), FLOOR_HEIGHT, -5.6);
   famTv.group.rotation.y = Math.PI / 2;
   firstFloorGroup.add(famTv.group);
   registerInteractable(famTv.hitbox, {
@@ -2474,7 +2641,7 @@ export function buildVillaScene(
   });
 
   const famCurtain = createMotorizedCurtains(mats, 2.8, 3.2);
-  famCurtain.group.position.set(ax(10.1), FLOOR_HEIGHT, az(-0.16));
+  famCurtain.group.position.set(ax(10.1), FLOOR_HEIGHT, az(0.17));
   firstFloorGroup.add(famCurtain.group);
   registerInteractable(famCurtain.hitbox, {
     id: 'curtain-family_living',
@@ -2485,7 +2652,7 @@ export function buildVillaScene(
   });
   roomRigs.family_living.curtains.push(famCurtain);
 
-  addWallKnxCluster(firstFloorGroup, 'family_living', 'FAMILY LIVING', ax(7.65), FLOOR_HEIGHT + 1.38, az(4.74), Math.PI, true);
+  addWallKnxCluster(firstFloorGroup, 'family_living', 'FAMILY LIVING', ax(7.65), FLOOR_HEIGHT + 1.38, az(4.76), Math.PI, true);
   const hvacFam = createHvacDiffuser(mats, 1.6);
   hvacFam.group.rotation.y = Math.PI;
   hvacFam.group.position.set(ax(8.4), FLOOR_HEIGHT + 3.05, az(4.4));
@@ -2493,7 +2660,7 @@ export function buildVillaScene(
   roomRigs.family_living.hvacs.push(hvacFam);
 
   const famAlexa = createAlexaSpeaker(mats);
-  famAlexa.group.position.set(0.95, FLOOR_HEIGHT + 0.42, -5.55);
+  famAlexa.group.position.set(ax(9.35), FLOOR_HEIGHT + 0.39, az(2.55));
   firstFloorGroup.add(famAlexa.group);
   registerInteractable(famAlexa.hitbox, {
     id: 'alexa-family_living',
@@ -2507,11 +2674,11 @@ export function buildVillaScene(
   // --- MASTER BEDROOM ---
   const masterBed = createLuxuryBed(mats, mats.velvetTaupe, false);
   masterBed.rotation.y = 0;
-  masterBed.position.set(6.1, FLOOR_HEIGHT, -5.3);
+  masterBed.position.set(6.05, FLOOR_HEIGHT, az(2.93));
   firstFloorGroup.add(masterBed);
   const masterTv = createSmartTvUnit(mats, tvAnimator.texture, 1.65, 0.94, true);
-  masterTv.group.position.set(6.2, FLOOR_HEIGHT, -0.12);
-  masterTv.group.rotation.y = Math.PI;
+  masterTv.group.position.set(ax(15.93), FLOOR_HEIGHT, az(5.40));
+  masterTv.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(masterTv.group);
   registerInteractable(masterTv.hitbox, {
     id: 'tv-master_bed',
@@ -2522,8 +2689,8 @@ export function buildVillaScene(
   });
   roomRigs.master_bed.tvs.push(masterTv);
 
-  const masterCurtain = createMotorizedCurtains(mats, 1.5, 3.2);
-  masterCurtain.group.position.set(ax(15.82), FLOOR_HEIGHT, az(2.32));
+  const masterCurtain = createMotorizedCurtains(mats, 0.9, 3.2);
+  masterCurtain.group.position.set(ax(15.89), FLOOR_HEIGHT, az(2.32));
   masterCurtain.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(masterCurtain.group);
   registerInteractable(masterCurtain.hitbox, {
@@ -2535,15 +2702,15 @@ export function buildVillaScene(
   });
   roomRigs.master_bed.curtains.push(masterCurtain);
 
-  addWallKnxCluster(firstFloorGroup, 'master_bed', 'MASTER SUITE', 5.4, FLOOR_HEIGHT + 1.38, 0.03, Math.PI, true);
+  // KNX screen on the free east wall bay between the TV console and the dressing wardrobe
+  addWallKnxCluster(firstFloorGroup, 'master_bed', 'MASTER SUITE', ax(15.93), FLOOR_HEIGHT + 1.38, az(6.85), -Math.PI / 2, true);
   const hvacMaster = createHvacDiffuser(mats, 1.6);
-  hvacMaster.group.rotation.y = Math.PI;
-  hvacMaster.group.position.set(6.0, FLOOR_HEIGHT + 3.05, -0.12);
+  hvacMaster.group.position.set(ax(14.2), FLOOR_HEIGHT + 3.05, az(6.0));
   firstFloorGroup.add(hvacMaster.group);
   roomRigs.master_bed.hvacs.push(hvacMaster);
 
   const masterAlexa = createAlexaSpeaker(mats);
-  masterAlexa.group.position.set(4.78, FLOOR_HEIGHT + 0.48, -5.3);
+  masterAlexa.group.position.set(ax(15.60), FLOOR_HEIGHT + 0.52, az(4.75));
   firstFloorGroup.add(masterAlexa.group);
   registerInteractable(masterAlexa.hitbox, {
     id: 'alexa-master_bed',
@@ -2555,50 +2722,54 @@ export function buildVillaScene(
   roomRigs.master_bed.alexas.push(masterAlexa);
 
   // --- MASTER DRESSING & SPA BATH (`master_bath`) ---
+  // Dressing furniture inside master suite (bedroom south half + west wall), not in Rebecca strip
   const masterWardW = new THREE.Mesh(new THREE.BoxGeometry(0.52, 2.5, 3.3), mats.walnut);
-  masterWardW.position.set(2.95, FLOOR_HEIGHT + 1.25, 2.3);
+  masterWardW.position.set(ax(12.76), FLOOR_HEIGHT + 1.25, az(6.60));
   firstFloorGroup.add(masterWardW);
   const masterWardS = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 0.5), mats.walnutSlats);
-  masterWardS.position.set(3.55, FLOOR_HEIGHT + 1.2, 4.05);
+  masterWardS.position.set(ax(15.68), FLOOR_HEIGHT + 1.2, az(8.0));
+  masterWardS.rotation.y = Math.PI / 2;
   firstFloorGroup.add(masterWardS);
   const dressIsland = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.88, 1.4), mats.walnutSlats);
-  dressIsland.position.set(3.55, FLOOR_HEIGHT + 0.44, 1.9);
+  dressIsland.position.set(ax(14.2), FLOOR_HEIGHT + 0.44, az(7.55));
   dressIsland.castShadow = true;
   firstFloorGroup.add(dressIsland);
   const dressIslandTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 1.45), mats.marble);
-  dressIslandTop.position.set(3.55, FLOOR_HEIGHT + 0.9, 1.9);
+  dressIslandTop.position.set(ax(14.2), FLOOR_HEIGHT + 0.9, az(7.55));
   firstFloorGroup.add(dressIslandTop);
   const dressingSeat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), mats.boucleCream);
-  dressingSeat.position.set(3.55, FLOOR_HEIGHT + 0.225, 2.85);
+  dressingSeat.position.set(ax(14.2), FLOOR_HEIGHT + 0.225, az(6.50));
   firstFloorGroup.add(dressingSeat);
 
   const tub = createBathtubAndVanity(mats);
   tub.rotation.y = 0;
-  tub.position.set(6.55, FLOOR_HEIGHT, 2.45);
+  tub.position.set(ax(14.95), FLOOR_HEIGHT, az(11.65));
   firstFloorGroup.add(tub);
   const masterVanity = createDoubleVanity(mats, 1.85, mats.marble);
-  masterVanity.position.set(4.72, FLOOR_HEIGHT, 1.75);
+  masterVanity.position.set(ax(12.89), FLOOR_HEIGHT, az(11.10));
   masterVanity.rotation.y = Math.PI / 2;
   firstFloorGroup.add(masterVanity);
-  const masterStorage = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.35, 0.45), mats.walnut);
-  masterStorage.position.set(6.2, FLOOR_HEIGHT + 1.175, 0.62);
+  // Tall storage beside bed along east wall (between window and TV console)
+  const masterStorage = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.35, 0.45), mats.walnut);
+  masterStorage.position.set(ax(15.705), FLOOR_HEIGHT + 1.175, az(3.60));
+  masterStorage.rotation.y = Math.PI / 2;
   firstFloorGroup.add(masterStorage);
-  const masterShowerGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.35, 1.4), mats.glass);
-  masterShowerGlass.position.set(5.75, FLOOR_HEIGHT + 1.175, 3.45);
+  const masterShowerGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.35, 1.3), mats.glass);
+  masterShowerGlass.position.set(ax(13.95), FLOOR_HEIGHT + 1.175, az(12.02));
   firstFloorGroup.add(masterShowerGlass);
 
-  addWallKnxCluster(firstFloorGroup, 'master_bath', 'MASTER SPA', 4.46, FLOOR_HEIGHT + 1.38, 3.3, Math.PI / 2, true);
+  addWallKnxCluster(firstFloorGroup, 'master_bath', 'MASTER SPA', ax(15.93), FLOOR_HEIGHT + 1.38, az(9.90), -Math.PI / 2, true);
   const hvacBath = createHvacDiffuser(mats, 1.3);
-  hvacBath.group.position.set(6.3, FLOOR_HEIGHT + 3.05, 2.0);
+  hvacBath.group.position.set(ax(14.5), FLOOR_HEIGHT + 3.05, az(10.45));
   firstFloorGroup.add(hvacBath.group);
   roomRigs.master_bath.hvacs.push(hvacBath);
   const bathSensor = createPirSensor(mats);
-  bathSensor.group.position.set(5.9, FLOOR_HEIGHT + WALL_HEIGHT - 0.02, 2.6);
+  bathSensor.group.position.set(ax(14.1), FLOOR_HEIGHT + WALL_HEIGHT - 0.02, az(11.05));
   firstFloorGroup.add(bathSensor.group);
   roomRigs.master_bath.sensors.push(bathSensor);
 
-  const masterBathCurtain = createMotorizedCurtains(mats, 2.0, 3.2);
-  masterBathCurtain.group.position.set(ax(15.8), FLOOR_HEIGHT, az(11.65));
+  const masterBathCurtain = createMotorizedCurtains(mats, 1.9, 3.2);
+  masterBathCurtain.group.position.set(ax(15.89), FLOOR_HEIGHT, az(11.62));
   masterBathCurtain.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(masterBathCurtain.group);
   registerInteractable(masterBathCurtain.hitbox, {
@@ -2611,24 +2782,25 @@ export function buildVillaScene(
   roomRigs.master_bath.curtains.push(masterBathCurtain);
 
   // --- ROSSELLA'S SUITE ---
-  const rossellaBed = createBurgundyArchCircularBed(mats);
+  const rossellaBed = createBurgundyArchCircularBed(mats, 1.72);
   rossellaBed.rotation.y = Math.PI / 2;
-  rossellaBed.position.set(-6.05, FLOOR_HEIGHT, 0.9);
+  rossellaBed.position.set(ax(2.0), FLOOR_HEIGHT, az(9.10));
   firstFloorGroup.add(rossellaBed);
 
-  const rossIsland = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.88, 1.5), mats.walnutSlats);
-  rossIsland.position.set(-5.3, FLOOR_HEIGHT + 0.44, -1.0);
+  const rossIsland = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 1.2), mats.walnutSlats);
+  rossIsland.position.set(ax(3.05), FLOOR_HEIGHT + 0.44, az(6.82));
   rossIsland.castShadow = true;
   firstFloorGroup.add(rossIsland);
-  const rossIslandTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 1.55), mats.calacattaViola);
-  rossIslandTop.position.set(-5.3, FLOOR_HEIGHT + 0.9, -1.0);
+  const rossIslandTop = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.04, 1.25), mats.calacattaViola);
+  rossIslandTop.position.set(ax(3.05), FLOOR_HEIGHT + 0.9, az(6.82));
   firstFloorGroup.add(rossIslandTop);
   const rossWardrobe = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.45, 0.52), mats.walnut);
-  rossWardrobe.position.set(-5.55, FLOOR_HEIGHT + 1.225, -2.72);
+  rossWardrobe.position.set(ax(2.65), FLOOR_HEIGHT + 1.225, az(5.68));
   firstFloorGroup.add(rossWardrobe);
 
+  // Wall-mounted TV above linear fireplace console on solid east wall (X=4.68 inner face 4.50)
   const rossellaTv = createSmartTvUnit(mats, tvAnimator.texture, 1.45, 0.84, false);
-  rossellaTv.group.position.set(-3.72, FLOOR_HEIGHT + 0.25, 1.0);
+  rossellaTv.group.position.set(ax(4.52), FLOOR_HEIGHT + 0.25, az(9.75));
   rossellaTv.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(rossellaTv.group);
   registerInteractable(rossellaTv.hitbox, {
@@ -2639,26 +2811,20 @@ export function buildVillaScene(
     sublabel: 'Click to toggle TV',
   });
   roomRigs.rossella_bed.tvs.push(rossellaTv);
-  const rossFire = createLinearFireplaceConsole(mats, 2.0, mats.calacattaViola);
+  const rossFire = createLinearFireplaceConsole(mats, 1.9, mats.calacattaViola);
   rossFire.rotation.y = -Math.PI / 2;
-  rossFire.position.set(-3.74, FLOOR_HEIGHT, 1.0);
+  rossFire.position.set(ax(4.50), FLOOR_HEIGHT, az(9.75));
   firstFloorGroup.add(rossFire);
 
+  // Coffee bar along solid west wall between wardrobe and window
   const rossSmeg = createSmegCoffeeCorner(mats);
   rossSmeg.rotation.y = Math.PI / 2;
-  rossSmeg.position.set(-7.45, FLOOR_HEIGHT, 3.2);
+  rossSmeg.position.set(ax(0.79), FLOOR_HEIGHT, az(6.41));
   firstFloorGroup.add(rossSmeg);
 
-  const rossVanity = createDoubleVanity(mats, 1.45, mats.calacattaViola);
-  rossVanity.position.set(-4.25, FLOOR_HEIGHT, 3.4);
-  rossVanity.rotation.y = -Math.PI / 2;
-  firstFloorGroup.add(rossVanity);
-  const rossShowerGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.3, 1.4), mats.glass);
-  rossShowerGlass.position.set(-6.1, FLOOR_HEIGHT + 1.15, 3.85);
-  firstFloorGroup.add(rossShowerGlass);
-
-  const rossellaCurtain = createMotorizedCurtains(mats, 3.0, 3.2);
-  rossellaCurtain.group.position.set(-7.58, FLOOR_HEIGHT, 0.7);
+  // Two motorized curtains on the two west windows (Z 7.52..8.23 and 10.12..10.82)
+  const rossellaCurtain = createMotorizedCurtains(mats, 0.7, 3.2);
+  rossellaCurtain.group.position.set(ax(0.54), FLOOR_HEIGHT, az(7.875));
   rossellaCurtain.group.rotation.y = Math.PI / 2;
   firstFloorGroup.add(rossellaCurtain.group);
   registerInteractable(rossellaCurtain.hitbox, {
@@ -2670,14 +2836,27 @@ export function buildVillaScene(
   });
   roomRigs.rossella_bed.curtains.push(rossellaCurtain);
 
-  addWallKnxCluster(firstFloorGroup, 'rossella_bed', 'ROSSELLA RM', -3.68, FLOOR_HEIGHT + 1.38, 2.8, -Math.PI / 2, true);
+  const rossellaCurtain2 = createMotorizedCurtains(mats, 0.7, 3.2);
+  rossellaCurtain2.group.position.set(ax(0.54), FLOOR_HEIGHT, az(10.47));
+  rossellaCurtain2.group.rotation.y = Math.PI / 2;
+  firstFloorGroup.add(rossellaCurtain2.group);
+  registerInteractable(rossellaCurtain2.hitbox, {
+    id: 'curtain-rossella_bed-2',
+    type: 'curtain',
+    roomId: 'rossella_bed',
+    label: "Rossella's Curtains",
+    sublabel: 'Click to toggle curtains',
+  });
+  roomRigs.rossella_bed.curtains.push(rossellaCurtain2);
+
+  addWallKnxCluster(firstFloorGroup, 'rossella_bed', 'ROSSELLA RM', ax(5.615), FLOOR_HEIGHT + 1.38, az(5.59), -Math.PI / 2, true);
   const hvacRoss = createHvacDiffuser(mats, 1.4);
   hvacRoss.group.rotation.y = -Math.PI / 2;
-  hvacRoss.group.position.set(-3.80, FLOOR_HEIGHT + 3.05, 2.4);
+  hvacRoss.group.position.set(ax(4.20), FLOOR_HEIGHT + 3.05, az(9.1));
   firstFloorGroup.add(hvacRoss.group);
   roomRigs.rossella_bed.hvacs.push(hvacRoss);
   const rossAlexa = createAlexaSpeaker(mats);
-  rossAlexa.group.position.set(-5.3, FLOOR_HEIGHT + 0.95, -1.0);
+  rossAlexa.group.position.set(ax(3.05), FLOOR_HEIGHT + 0.92, az(6.82));
   firstFloorGroup.add(rossAlexa.group);
   registerInteractable(rossAlexa.hitbox, {
     id: 'alexa-rossella_bed',
@@ -2690,11 +2869,11 @@ export function buildVillaScene(
 
   // --- REBECCA'S SUITE & BATH ---
   const rebeccaBed = createLuxuryBed(mats, mats.boucleCream, false);
-  rebeccaBed.position.set(-2.16, FLOOR_HEIGHT, 2.25);
+  rebeccaBed.position.set(ax(6.04), FLOOR_HEIGHT, az(10.70));
   rebeccaBed.rotation.y = Math.PI / 2;
   firstFloorGroup.add(rebeccaBed);
   const saucerChand = createSaucerHaloChandelier(mats);
-  saucerChand.group.position.set(-1.9, FLOOR_HEIGHT + WALL_HEIGHT, 2.25);
+  saucerChand.group.position.set(ax(6.3), FLOOR_HEIGHT + WALL_HEIGHT, az(10.70));
   firstFloorGroup.add(saucerChand.group);
   roomRigs.rebecca_bed.chandelierMat = saucerChand.emissiveMat;
 
@@ -2702,12 +2881,13 @@ export function buildVillaScene(
     new THREE.MeshStandardMaterial({ map: tex.pantherArt, roughness: 0.4 })
   );
   const pantherFrame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.04), pantherMat);
-  pantherFrame.position.set(-2.75, FLOOR_HEIGHT + 1.65, 4.4);
+  pantherFrame.position.set(ax(5.45), FLOOR_HEIGHT + 1.65, az(12.79));
   pantherFrame.rotation.y = Math.PI;
   firstFloorGroup.add(pantherFrame);
 
+  // Wall-mounted TV on bedroom-facing (west) face of the freestanding partition at X=7.325
   const rebeccaTv = createSmartTvUnit(mats, tvAnimator.texture, 1.45, 0.84, false);
-  rebeccaTv.group.position.set(-1.0, FLOOR_HEIGHT + 0.68, 2.25);
+  rebeccaTv.group.position.set(ax(7.27), FLOOR_HEIGHT + 0.22, az(10.70));
   rebeccaTv.group.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(rebeccaTv.group);
   registerInteractable(rebeccaTv.hitbox, {
@@ -2719,24 +2899,26 @@ export function buildVillaScene(
   });
   roomRigs.rebecca_bed.tvs.push(rebeccaTv);
 
+  // Wardrobe on the north wall bay east of the entry door (clear of door swing and nightstands)
   const rebWardrobe = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.45, 0.52), mats.boucleCream);
-  rebWardrobe.position.set(-2.75, FLOOR_HEIGHT + 1.225, 0.62);
+  rebWardrobe.position.set(ax(9.6), FLOOR_HEIGHT + 1.225, az(9.04));
   firstFloorGroup.add(rebWardrobe);
 
+  // Bath strip vanity against east wall + glass shower screen at south end
   const rebVanity = createDoubleVanity(mats, 1.5, mats.patagoniaAmber);
-  rebVanity.position.set(2.08, FLOOR_HEIGHT, 2.3);
+  rebVanity.position.set(ax(12.1), FLOOR_HEIGHT, az(10.5));
   rebVanity.rotation.y = -Math.PI / 2;
   firstFloorGroup.add(rebVanity);
   const rebShowerGlass = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.35, 0.05), mats.glass);
-  rebShowerGlass.position.set(0.9, FLOOR_HEIGHT + 1.175, 3.75);
+  rebShowerGlass.position.set(ax(11.6), FLOOR_HEIGHT + 1.175, az(11.55));
   firstFloorGroup.add(rebShowerGlass);
   const rebPendant = createTeardropClusterPendant(mats, 3, 0.9);
-  rebPendant.group.position.set(0.4, FLOOR_HEIGHT + WALL_HEIGHT, 2.2);
+  rebPendant.group.position.set(ax(8.6), FLOOR_HEIGHT + WALL_HEIGHT, az(10.65));
   firstFloorGroup.add(rebPendant.group);
 
-  const rebCurtain = createMotorizedCurtains(mats, 2.1, 3.2);
-  rebCurtain.group.position.set(ax(6.2), FLOOR_HEIGHT, az(12.86));
-  rebCurtain.group.rotation.y = Math.PI;
+  // Curtains aligned with south glazing + French doors (clear of stepped return wall at X=9.65)
+  const rebCurtain = createMotorizedCurtains(mats, 2.3, 3.2);
+  rebCurtain.group.position.set(ax(8.47), FLOOR_HEIGHT, az(12.75));
   firstFloorGroup.add(rebCurtain.group);
   registerInteractable(rebCurtain.hitbox, {
     id: 'curtain-rebecca_bed',
@@ -2747,14 +2929,13 @@ export function buildVillaScene(
   });
   roomRigs.rebecca_bed.curtains.push(rebCurtain);
 
-  addWallKnxCluster(firstFloorGroup, 'rebecca_bed', 'REBECCA RM', -0.93, FLOOR_HEIGHT + 1.38, 1.4, -Math.PI / 2, true);
+  addWallKnxCluster(firstFloorGroup, 'rebecca_bed', 'REBECCA RM', ax(8.15), FLOOR_HEIGHT + 1.38, az(8.78), 0, true);
   const hvacReb = createHvacDiffuser(mats, 1.4);
-  hvacReb.group.rotation.y = -Math.PI / 2;
-  hvacReb.group.position.set(-0.91, FLOOR_HEIGHT + 3.05, 2.7);
+  hvacReb.group.position.set(ax(8.8), FLOOR_HEIGHT + 3.05, az(10.8));
   firstFloorGroup.add(hvacReb.group);
   roomRigs.rebecca_bed.hvacs.push(hvacReb);
   const rebeccaAlexa = createAlexaSpeaker(mats);
-  rebeccaAlexa.group.position.set(-2.5, FLOOR_HEIGHT + 0.48, 1.15);
+  rebeccaAlexa.group.position.set(ax(5.29), FLOOR_HEIGHT + 0.46, az(9.25));
   firstFloorGroup.add(rebeccaAlexa.group);
   registerInteractable(rebeccaAlexa.hitbox, {
     id: 'alexa-rebecca_bed',

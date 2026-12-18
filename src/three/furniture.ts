@@ -666,7 +666,8 @@ export function createKitchenIsland(mats: MaterialPalette): THREE.Group {
 export function createLuxuryBed(
   mats: MaterialPalette,
   accentMat: THREE.Material,
-  circular = false
+  circular = false,
+  headboardWidth = 2.55
 ): THREE.Group {
   const g = new THREE.Group();
 
@@ -697,7 +698,10 @@ export function createLuxuryBed(
     throwBlanket.rotation.y = Math.PI * 0.48;
     g.add(throwBlanket);
 
-    const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.35, 0.16), accentMat);
+    const headboard = new THREE.Mesh(
+      new THREE.BoxGeometry(headboardWidth, 1.35, 0.16),
+      accentMat
+    );
     headboard.position.set(0, 0.68, -1.25);
     headboard.castShadow = true;
     g.add(headboard);
@@ -1375,18 +1379,31 @@ export function createWaveDrapeBed(mats: MaterialPalette): THREE.Group {
 /**
  * Rossella's Burgundy Arched Headboard Wall w/ Chrome Spheres + Circular Leopard Bed (HSD p.64-67)
  */
-export function createBurgundyArchCircularBed(mats: MaterialPalette): THREE.Group {
-  const g = createLuxuryBed(mats, mats.burgundyVelvet, true);
+export function createBurgundyArchCircularBed(
+  mats: MaterialPalette,
+  archWidth = 3.2
+): THREE.Group {
+  const g = createLuxuryBed(
+    mats,
+    mats.burgundyVelvet,
+    true,
+    Math.min(2.55, archWidth - 0.12)
+  );
 
   // Tall burgundy arch panel behind headboard studded with chrome spheres
-  const archBackdrop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.12), mats.burgundyVelvet);
+  const archBackdrop = new THREE.Mesh(
+    new THREE.BoxGeometry(archWidth, 2.6, 0.12),
+    mats.burgundyVelvet
+  );
   archBackdrop.position.set(0, 1.3, -1.32);
   archBackdrop.castShadow = true;
   g.add(archBackdrop);
 
+  const sphereSpan = Math.min(1.14, archWidth / 2 - 0.26);
+  const sphereStep = sphereSpan / 3;
   for (let i = -3; i <= 3; i++) {
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), mats.chrome);
-    sphere.position.set(i * 0.38, 2.38 - Math.abs(i) * 0.08, -1.24);
+    sphere.position.set(i * sphereStep, 2.38 - Math.abs(i) * 0.08, -1.24);
     g.add(sphere);
   }
 

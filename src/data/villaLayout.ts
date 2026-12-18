@@ -127,7 +127,7 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     walkSpawn: [3.35, 0, 3.1],
   },
 
-  // ================= FIRST FLOOR (Floor 1) =================
+  // ================= FIRST FLOOR (Floor 1) — aligned to as-built FF plan =================
   {
     id: 'upper_hall',
     name: 'Upper Gallery & Stairs',
@@ -137,7 +137,7 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     maxX: 4.06,
     minZ: -3.45,
     maxZ: 0.3,
-    cameraPreset: { pos: [-2.2, 6.1, 0.1], lookAt: [2.8, 4.9, -2.2] },
+    cameraPreset: { pos: [-1.9, 6.15, -2.75], lookAt: [2.8, 4.7, -1.35] },
     walkSpawn: [-1.6, FLOOR_HEIGHT, -2.5],
   },
   {
@@ -145,11 +145,12 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     name: "Alessandro's Suite & Bath",
     arabicName: 'جناح أليساندرو والحمام والملابس',
     floor: 1,
+    // Main bedroom + NW dressing/bath wing (detectRoomAtPosition covers the NW wing extension)
     minX: -3.98,
-    maxX: -0.13,
+    maxX: -0.2,
     minZ: -8.45,
     maxZ: -3.65,
-    cameraPreset: { pos: [-1.2, 6.1, -4.0], lookAt: [-2.0, 4.8, -6.4] },
+    cameraPreset: { pos: [-0.55, 6.15, -3.85], lookAt: [-3.0, 4.6, -6.85] },
     walkSpawn: [-1.45, FLOOR_HEIGHT, -4.3],
   },
   {
@@ -157,11 +158,12 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     name: 'Family Living & North Balcony',
     arabicName: 'صالة المعيشة العلوية والبلكونة',
     floor: 1,
-    minX: -0.13,
+    // Open living zone (balcony detected separately in detectRoomAtPosition)
+    minX: -0.2,
     maxX: 4.06,
-    minZ: -10.5,
-    maxZ: -3.65,
-    cameraPreset: { pos: [0.2, 6.1, -3.4], lookAt: [1.2, 4.8, -7.2] },
+    minZ: -8.45,
+    maxZ: -3.58,
+    cameraPreset: { pos: [3.55, 6.15, -3.95], lookAt: [0.25, 4.6, -7.35] },
     walkSpawn: [1.4, FLOOR_HEIGHT, -4.35],
   },
   {
@@ -169,34 +171,34 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     name: 'Master Bedroom Suite',
     arabicName: 'غرفة النوم الرئيسية',
     floor: 1,
-    minX: 4.3,
-    maxX: 7.8,
-    minZ: -6.65,
-    maxZ: 0.05,
-    cameraPreset: { pos: [4.4, 6.1, -3.6], lookAt: [6.8, 4.8, -5.4] },
-    walkSpawn: [5.0, FLOOR_HEIGHT, -1.2],
+    minX: 4.06,
+    maxX: 7.87,
+    minZ: -6.77,
+    maxZ: 0.8,
+    cameraPreset: { pos: [6.3, 6.2, 0.35], lookAt: [6.15, 4.85, -5.1] },
+    walkSpawn: [6.0, FLOOR_HEIGHT, -3.25],
   },
   {
     id: 'master_bath',
     name: 'Master Dressing & Spa Bath',
     arabicName: 'الملابس والحمام الرئيسي',
     floor: 1,
-    minX: 2.62,
-    maxX: 7.78,
-    minZ: 0.05,
-    maxZ: 4.5,
-    cameraPreset: { pos: [4.7, 6.2, 4.0], lookAt: [6.3, 4.6, 2.1] },
+    minX: 4.42,
+    maxX: 7.73,
+    minZ: 0.88,
+    maxZ: 4.2,
+    cameraPreset: { pos: [4.75, 6.15, 3.95], lookAt: [7.45, 4.2, 1.05] },
     walkSpawn: [5.25, FLOOR_HEIGHT, 1.35],
   },
   {
     id: 'rossella_bed',
-    name: "Rossella's Suite & Bath",
-    arabicName: 'جناح روسيلا والحمام',
+    name: "Rossella's Suite",
+    arabicName: 'جناح روسيلا',
     floor: 1,
     minX: -7.7,
-    maxX: -3.71,
+    maxX: -3.7,
     minZ: -3.05,
-    maxZ: 4.2,
+    maxZ: 2.5,
     cameraPreset: { pos: [-4.4, 6.1, -2.4], lookAt: [-7.2, 4.8, 0.8] },
     walkSpawn: [-4.35, FLOOR_HEIGHT, -2.2],
   },
@@ -206,11 +208,11 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     arabicName: 'جناح ريبيكا والحمام والبلكونة',
     floor: 1,
     minX: -3.35,
-    maxX: 2.5,
+    maxX: 4.17,
     minZ: 0.3,
     maxZ: 4.45,
-    cameraPreset: { pos: [-2.6, 6.1, 0.9], lookAt: [-2.0, 4.7, 2.4] },
-    walkSpawn: [-1.4, FLOOR_HEIGHT, 3.9],
+    cameraPreset: { pos: [-3.05, 7.15, 0.65], lookAt: [-1.6, 4.3, 3.35] },
+    walkSpawn: [-1.7, FLOOR_HEIGHT, 0.73],
   },
 ];
 
@@ -471,9 +473,21 @@ export function detectRoomAtPosition(x: number, y: number, z: number): RoomBound
   }
 
   if (floor === 1) {
-    // Alessandro's NW dressing & bath wing
-    if (x >= -8.2 && x <= -1.1 && z >= -6.65 && z < -3.2) {
-      if (x < -3.98) return find('alessandro_bed');
+    // Alessandro's NW dressing & bath wing (west of bedroom box, down to shared wall Z=5.335)
+    if (x >= -7.9 && x < -3.98 && z >= -6.8 && z <= -3.1) {
+      return find('alessandro_bed');
+    }
+    // Family Living north balcony (outside the living room box)
+    if (x >= -0.8 && x <= 3.85 && z >= -10.4 && z < -8.4) {
+      return find('family_living');
+    }
+    // Rossella suite vestibule (west of lift-lobby door at X=5.78)
+    if (x >= -3.6 && x <= -2.42 && z >= -3.1 && z <= -1.4) {
+      return find('rossella_bed');
+    }
+    // Rossella open-air loggia recess deck
+    if (x >= -6.5 && x <= -3.5 && z > 2.5 && z <= 3.97) {
+      return find('rossella_bed');
     }
     // Stairwell / lift lobby always belongs to upper hall
     if (x >= 1.74 && x <= 4.06 && z >= -3.45 && z <= 0.25) {
