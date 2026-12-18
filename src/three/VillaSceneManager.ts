@@ -80,7 +80,7 @@ export class VillaSceneManager {
   // Player / Camera State
   private controlMode: CameraControlMode = 'walk';
   private floorView: FloorViewMode = 'both';
-  private walkPos = new THREE.Vector3(-0.6, 0, 7.6);
+  private walkPos = new THREE.Vector3(0.65, 0, 8.4);
   private walkYaw = 0; // 0 looks toward -Z (into villa)
   private walkPitch = 0.04;
   private keys = new Set<string>();
@@ -398,8 +398,8 @@ export class VillaSceneManager {
     this.keys.clear();
     if (mode === 'orbit') {
       this.orbitControls.enabled = true;
-      this.orbitTransition.pos.set(17, 16, 19);
-      this.orbitTransition.target.set(0, 1.4, -1);
+      this.orbitTransition.pos.set(15, 15, 17);
+      this.orbitTransition.target.set(0, 1.4, -0.5);
       this.orbitTransition.active = true;
       this.applyFloorVisibility(this.floorView);
     } else {
@@ -443,9 +443,10 @@ export class VillaSceneManager {
     if (this.controlMode === 'walk') {
       const [wx, wy, wz] = room.walkSpawn;
       this.walkPos.set(wx, wy, wz);
-      const [lx, , lz] = room.cameraPreset.lookAt;
+      const [lx, ly, lz] = room.cameraPreset.lookAt;
       this.walkYaw = Math.atan2(-(lx - wx), -(lz - wz));
-      this.walkPitch = 0;
+      const horiz = Math.hypot(lx - wx, lz - wz);
+      this.walkPitch = Math.atan2(ly - (wy + 1.65), Math.max(0.05, horiz));
       this.syncWalkCamera();
     } else {
       // Automatically switch floor cutaway if teleporting to Ground Floor room
@@ -790,24 +791,24 @@ export class VillaSceneManager {
 
     const nearBottomPir =
       this.controlMode === 'walk' &&
-      px >= 0.3 &&
-      px <= 1.75 &&
-      pz >= 0.25 &&
-      pz <= 1.5 &&
+      px >= 0.8 &&
+      px <= 2.2 &&
+      pz >= -0.6 &&
+      pz <= 0.5 &&
       py < 1.2;
     const nearTopPir =
       this.controlMode === 'walk' &&
-      px >= 0.3 &&
-      px <= 1.75 &&
-      pz >= -2.05 &&
-      pz <= -0.75 &&
+      px >= 0.8 &&
+      px <= 2.4 &&
+      pz >= -3.5 &&
+      pz <= -2.3 &&
       py > 2.7;
     const onStairs =
       this.controlMode === 'walk' &&
-      px >= 1.1 &&
-      px <= 4.75 &&
-      pz >= -2.05 &&
-      pz <= 1.45;
+      px >= 1.0 &&
+      px <= 4.05 &&
+      pz >= -3.5 &&
+      pz <= 0.5;
 
     stairs.bottomSensor.ledMat.emissive.setHex(nearBottomPir ? 0x38bdf8 : 0x10b981);
     stairs.bottomSensor.ledMat.emissiveIntensity = nearBottomPir ? 2.8 : 0.4;
