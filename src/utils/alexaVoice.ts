@@ -491,12 +491,14 @@ function makeCommand(
   rawText: string,
   effect: AlexaCommand['effect'],
   arabicLabel: string,
+  englishLabel: string,
   extra: Partial<AlexaCommand> = {}
 ): AlexaCommand {
   return {
     id: `voice-${effect}-${Date.now()}`,
     phrase: rawText,
     arabicLabel,
+    englishLabel,
     effect,
     ...extra,
   };
@@ -505,6 +507,11 @@ function makeCommand(
 function roomArabicName(roomId: RoomId | null): string {
   if (!roomId) return '';
   return ROOM_BOUNDS.find((r) => r.id === roomId)?.arabicName ?? '';
+}
+
+function roomEnglishName(roomId: RoomId | null): string {
+  if (!roomId) return '';
+  return ROOM_BOUNDS.find((r) => r.id === roomId)?.name ?? '';
 }
 
 export interface ResolvedVoiceCommand {
@@ -518,8 +525,10 @@ export interface ResolvedVoiceCommand {
  */
 export function resolveVoiceCommand(
   rawText: string,
-  activeRoomId: RoomId
+  activeRoomId: RoomId,
+  allowArabic = true
 ): ResolvedVoiceCommand | null {
+  if (!allowArabic && /[\u0600-\u06FF]/.test(rawText)) return null;
   const normalized = normalizeSpeechText(rawText);
   if (!normalized) return null;
   const text = stripWakeWords(normalized);
@@ -534,6 +543,8 @@ export function resolveVoiceCommand(
   const pulseRoom: RoomId = villaScope ? activeRoomId : targetRoom;
   const roomName = roomArabicName(explicitRoom);
   const scopeSuffix = villaScope ? ' في الفيلا كلها' : roomName ? ` · ${roomName}` : '';
+  const roomNameEn = roomEnglishName(explicitRoom);
+  const scopeSuffixEn = villaScope ? ' · Whole Villa' : roomNameEn ? ` · ${roomNameEn}` : '';
 
   // 1. Swimming pool water temperature & heat pump
   const mentionsPool = hasAny(padded, POOL_WORDS);
@@ -543,9 +554,13 @@ export function resolveVoiceCommand(
       const temp = Math.max(18, Math.min(34, Math.round(num * 2) / 2));
       return {
         roomId: explicitRoom ?? activeRoomId,
-        cmd: makeCommand(rawText, 'pool_temp', `ضبط حرارة المسبح على ${temp.toFixed(1)}°C`, {
-          poolTemp: temp,
-        }),
+        cmd: makeCommand(
+          rawText,
+          'pool_temp',
+          `ضبط حرارة المسبح على ${temp.toFixed(1)}°C`,
+          `Set pool temperature to ${temp.toFixed(1)}°C`,
+          { poolTemp: temp }
+        ),
       };
     }
     if (mentionsHeater) {
@@ -556,14 +571,20 @@ export function resolveVoiceCommand(
         cmd: makeCommand(
           rawText,
           on ? 'pool_heater_on' : 'pool_heater_off',
-          on ? 'تشغيل سخان المسبح' : 'إطفاء سخان المسبح'
+          on ? 'تشغيل سخان المسبح' : 'إطفاء سخان المسبح',
+          on ? 'Turn pool heater ON' : 'Turn pool heater OFF'
         ),
       };
     }
     if (mentionsPool && (hasAny(padded, POOL_STATUS_WORDS) || !hasAny(padded, ON_WORDS))) {
       return {
         roomId: explicitRoom ?? activeRoomId,
-        cmd: makeCommand(rawText, 'pool_status', 'عرض درجة حرارة مياه المسبح'),
+        cmd: makeCommand(
+          rawText,
+          'pool_status',
+          'عرض درجة حرارة مياه المسبح',
+          'Show pool water temperature'
+        ),
       };
     }
   }
@@ -573,13 +594,23 @@ export function resolveVoiceCommand(
     if (hasAny(padded, FLOOR_1_WORDS)) {
       return {
         roomId: activeRoomId,
-        cmd: makeCommand(rawText, 'elevator_1f', 'إرسال الأسانسير للدور الأول'),
+        cmd: makeCommand(
+          rawText,
+          'elevator_1f',
+          'إرسال الأسانسير للدور الأول',
+          'Send elevator to 1st Floor'
+        ),
       };
     }
     if (hasAny(padded, FLOOR_0_WORDS)) {
       return {
         roomId: activeRoomId,
-        cmd: makeCommand(rawText, 'elevator_gf', 'استدعاء الأسانسير للدور الأرضي'),
+        cmd: makeCommand(
+          rawText,
+          'elevator_gf',
+          'استدعاء الأسانسير للدور الأرضي',
+          'Call elevator to Ground Floor'
+        ),
       };
     }
     return null;
@@ -589,7 +620,12 @@ export function resolveVoiceCommand(
   if (hasAny(padded, SENSOR_WORDS)) {
     return {
       roomId: explicitRoom ?? activeRoomId,
-      cmd: makeCommand(rawText, 'check_sensors', 'فحص حساسات الغاز والمياه'),
+      cmd: makeCommand(
+        rawText,
+        'check_sensors',
+        'فحص حساسات الغاز والمياه',
+        'Check gas & water sensors'
+      ),
     };
   }
 
@@ -599,18 +635,36 @@ export function resolveVoiceCommand(
     if (hasAny(padded, DIM_WORDS)) {
       return {
         roomId: pulseRoom,
-        cmd: makeCommand(rawText, 'room_dim', `إضاءة هادئة${scopeSuffix}`, { scope }),
+        cmd: makeCommand(
+          rawText,
+          'room_dim',
+          `إضاءة هادئة${scopeSuffix}`,
+          `Dim lighting${scopeSuffixEn}`,
+          { scope }
+        ),
       };
     }
     if (hasAny(padded, OFF_WORDS)) {
       return {
         roomId: pulseRoom,
-        cmd: makeCommand(rawText, 'room_off', `إطفاء الإضاءة${scopeSuffix}`, { scope }),
+        cmd: makeCommand(
+          rawText,
+          'room_off',
+          `إطفاء الإضاءة${scopeSuffix}`,
+          `Turn off lighting${scopeSuffixEn}`,
+          { scope }
+        ),
       };
     }
     return {
       roomId: pulseRoom,
-      cmd: makeCommand(rawText, 'room_bright', `تشغيل الإضاءة بالكامل${scopeSuffix}`, { scope }),
+      cmd: makeCommand(
+        rawText,
+        'room_bright',
+        `تشغيل الإضاءة بالكامل${scopeSuffix}`,
+        `Turn on lighting to 100%${scopeSuffixEn}`,
+        { scope }
+      ),
     };
   }
 
@@ -622,14 +676,24 @@ export function resolveVoiceCommand(
     if (wantsClose && !wantsOpen) {
       return {
         roomId: pulseRoom,
-        cmd: makeCommand(rawText, 'curtains_close', `إغلاق الستائر والشاتر${scopeSuffix}`, {
-          scope,
-        }),
+        cmd: makeCommand(
+          rawText,
+          'curtains_close',
+          `إغلاق الستائر والشاتر${scopeSuffix}`,
+          `Close curtains & shutters${scopeSuffixEn}`,
+          { scope }
+        ),
       };
     }
     return {
       roomId: pulseRoom,
-      cmd: makeCommand(rawText, 'curtains_open', `فتح الستائر والشاتر${scopeSuffix}`, { scope }),
+      cmd: makeCommand(
+        rawText,
+        'curtains_open',
+        `فتح الستائر والشاتر${scopeSuffix}`,
+        `Open curtains & shutters${scopeSuffixEn}`,
+        { scope }
+      ),
     };
   }
 
@@ -645,9 +709,15 @@ export function resolveVoiceCommand(
         : desiredOn === true
         ? `تشغيل التليفزيون${scopeSuffix}`
         : `تشغيل / إغلاق التليفزيون${scopeSuffix}`;
+    const tvLabelEn =
+      desiredOn === false
+        ? `Turn the TV OFF${scopeSuffixEn}`
+        : desiredOn === true
+        ? `Turn the TV ON${scopeSuffixEn}`
+        : `Toggle the TV${scopeSuffixEn}`;
     return {
       roomId: pulseRoom,
-      cmd: makeCommand(rawText, 'tv_toggle', tvLabel, { desiredOn, scope }),
+      cmd: makeCommand(rawText, 'tv_toggle', tvLabel, tvLabelEn, { desiredOn, scope }),
     };
   }
 
@@ -660,10 +730,13 @@ export function resolveVoiceCommand(
         : 21;
     return {
       roomId: pulseRoom,
-      cmd: makeCommand(rawText, 'hvac_cool', `تبريد التكييف لـ ${targetTemp}°C${scopeSuffix}`, {
-        targetTemp,
-        scope,
-      }),
+      cmd: makeCommand(
+        rawText,
+        'hvac_cool',
+        `تبريد التكييف لـ ${targetTemp}°C${scopeSuffix}`,
+        `Cool AC to ${targetTemp}°C${scopeSuffixEn}`,
+        { targetTemp, scope }
+      ),
     };
   }
 
@@ -673,13 +746,18 @@ export function resolveVoiceCommand(
     if (hasAny(padded, UNLOCK_OPEN_WORDS)) {
       return {
         roomId: targetRoom,
-        cmd: makeCommand(rawText, 'door_unlock', 'فتح القفل والباب الذكي'),
+        cmd: makeCommand(
+          rawText,
+          'door_unlock',
+          'فتح القفل والباب الذكي',
+          'Unlock & open smart door'
+        ),
       };
     }
     if (hasAny(padded, LOCK_WORDS)) {
       return {
         roomId: targetRoom,
-        cmd: makeCommand(rawText, 'door_lock', 'قفل الباب الذكي'),
+        cmd: makeCommand(rawText, 'door_lock', 'قفل الباب الذكي', 'Lock smart door'),
       };
     }
     return null;
@@ -689,38 +767,70 @@ export function resolveVoiceCommand(
   if (hasAny(padded, SCENE_CINEMA_WORDS)) {
     return {
       roomId: activeRoomId,
-      cmd: makeCommand(rawText, 'scene_cinema', 'تشغيل مود السينما'),
+      cmd: makeCommand(rawText, 'scene_cinema', 'تشغيل مود السينما', 'Activate Cinema Night'),
     };
   }
   if (hasAny(padded, SCENE_WELCOME_WORDS)) {
     return {
       roomId: activeRoomId,
-      cmd: makeCommand(rawText, 'scene_welcome', 'مشهد الترحيب (Welcome)'),
+      cmd: makeCommand(rawText, 'scene_welcome', 'مشهد الترحيب (Welcome)', 'Welcome Home scene'),
     };
   }
   if (hasAny(padded, SCENE_AWAY_WORDS)) {
     return {
       roomId: activeRoomId,
-      cmd: makeCommand(rawText, 'scene_away', 'مشهد الأمان (Away / Security)'),
+      cmd: makeCommand(
+        rawText,
+        'scene_away',
+        'مشهد الأمان (Away / Security)',
+        'Away / Security scene'
+      ),
     };
   }
   if (hasAny(padded, SCENE_NIGHT_WORDS)) {
     return {
       roomId: activeRoomId,
-      cmd: makeCommand(rawText, 'scene_night', 'وضع النوم (Good Night)'),
+      cmd: makeCommand(rawText, 'scene_night', 'وضع النوم (Good Night)', 'Good Night mode'),
     };
   }
   if (hasAny(padded, SCENE_MORNING_WORDS)) {
     return {
       roomId: activeRoomId,
-      cmd: makeCommand(rawText, 'scene_morning', 'مشهد الصباح (Good Morning)'),
+      cmd: makeCommand(
+        rawText,
+        'scene_morning',
+        'مشهد الصباح (Good Morning)',
+        'Good Morning scene'
+      ),
     };
   }
 
   return null;
 }
 
-export function speechErrorMessage(code: string): string {
+export function speechErrorMessage(
+  code: string,
+  language: 'ar' | 'en' = 'ar'
+): string {
+  if (language === 'en') {
+    switch (code) {
+      case 'not-allowed':
+      case 'service-not-allowed':
+        return 'Microphone permission denied. Allow microphone access in your browser and try again.';
+      case 'no-speech':
+        return 'No speech detected. Tap the mic and speak clearly.';
+      case 'audio-capture':
+        return 'No microphone available or it is not connected.';
+      case 'network':
+        return 'Speech recognition needs an internet connection or is currently unavailable.';
+      case 'language-not-supported':
+        return 'The selected language is not supported in this browser. Try the other language.';
+      case 'aborted':
+        return '';
+      default:
+        return `Could not recognize speech (${code}). Try again or type the command below.`;
+    }
+  }
   switch (code) {
     case 'not-allowed':
     case 'service-not-allowed':

@@ -521,18 +521,21 @@ export function getAlexaCommandsForRoom(
       id: `${roomId}-bright`,
       phrase: 'Alexa, turn lights to 100%',
       arabicLabel: 'تشغيل إضاءة الغرفة بالكامل',
+      englishLabel: 'Turn room lights fully ON',
       effect: 'room_bright',
     },
     {
       id: `${roomId}-dim`,
       phrase: 'Alexa, dim room lighting',
       arabicLabel: 'إضاءة هادئة (Cove Dim)',
+      englishLabel: 'Soft dim lighting (Cove Dim)',
       effect: 'room_dim',
     },
     {
       id: `${roomId}-off`,
       phrase: 'Alexa, turn off room lights',
       arabicLabel: 'إطفاء إضاءة الغرفة',
+      englishLabel: 'Turn room lights OFF',
       effect: 'room_off',
     },
   ];
@@ -543,12 +546,14 @@ export function getAlexaCommandsForRoom(
         id: `${roomId}-copen`,
         phrase: 'Alexa, open shutters & curtains',
         arabicLabel: 'فتح الشاترات والستائر',
+        englishLabel: 'Open shutters & curtains',
         effect: 'curtains_open',
       },
       {
         id: `${roomId}-cclose`,
         phrase: 'Alexa, close shutters',
         arabicLabel: 'إغلاق الشاترات والستائر',
+        englishLabel: 'Close shutters & curtains',
         effect: 'curtains_close',
       }
     );
@@ -559,6 +564,7 @@ export function getAlexaCommandsForRoom(
       id: `${roomId}-tv`,
       phrase: `Alexa, turn ${roomState.tvOn ? 'off' : 'on'} the TV`,
       arabicLabel: roomState.tvOn ? 'إغلاق التليفزيون' : 'تشغيل التليفزيون',
+      englishLabel: roomState.tvOn ? 'Turn the TV OFF' : 'Turn the TV ON',
       effect: 'tv_toggle',
     });
   }
@@ -568,6 +574,7 @@ export function getAlexaCommandsForRoom(
       id: `${roomId}-hvac`,
       phrase: 'Alexa, cool AC to 21°C',
       arabicLabel: 'تبريد التكييف لـ 21°C',
+      englishLabel: 'Cool AC to 21°C',
       effect: 'hvac_cool',
     });
   }
@@ -577,6 +584,7 @@ export function getAlexaCommandsForRoom(
       id: `${roomId}-lock`,
       phrase: 'Alexa, unlock & open door',
       arabicLabel: 'فتح القفل والباب الذكي',
+      englishLabel: 'Unlock & open smart door',
       effect: 'door_unlock',
     });
   }
@@ -586,6 +594,7 @@ export function getAlexaCommandsForRoom(
       id: 'kitchen-sensor',
       phrase: 'Alexa, check gas & water sensors',
       arabicLabel: 'فحص حساسات الغاز والمياه',
+      englishLabel: 'Check gas & water sensors',
       effect: 'check_sensors',
     });
   }
@@ -595,6 +604,7 @@ export function getAlexaCommandsForRoom(
       id: 'scene-cinema',
       phrase: 'Alexa, activate Cinema Night',
       arabicLabel: 'تشغيل مود السينما',
+      englishLabel: 'Activate Cinema Night',
       effect: 'scene_cinema',
     });
   } else if (roomId.includes('bed')) {
@@ -602,6 +612,7 @@ export function getAlexaCommandsForRoom(
       id: 'scene-night',
       phrase: 'Alexa, Good Night mode',
       arabicLabel: 'وضع النوم (Good Night)',
+      englishLabel: 'Good Night mode',
       effect: 'scene_night',
     });
   } else {
@@ -609,6 +620,7 @@ export function getAlexaCommandsForRoom(
       id: 'scene-welcome',
       phrase: 'Alexa, Welcome Home scene',
       arabicLabel: 'مشهد الترحيب (Welcome)',
+      englishLabel: 'Welcome Home scene',
       effect: 'scene_welcome',
     });
   }
@@ -619,12 +631,14 @@ export function getAlexaCommandsForRoom(
       id: 'elev-up',
       phrase: 'Alexa, send elevator to 1st Floor',
       arabicLabel: 'إرسال الأسانسير للدور الأول',
+      englishLabel: 'Send elevator to 1st Floor',
       effect: 'elevator_1f',
     },
     {
       id: 'elev-down',
       phrase: 'Alexa, call elevator to Ground Floor',
       arabicLabel: 'استدعاء الأسانسير للدور الأرضي',
+      englishLabel: 'Call elevator to Ground Floor',
       effect: 'elevator_gf',
     }
   );
