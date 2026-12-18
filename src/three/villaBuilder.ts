@@ -16,6 +16,7 @@ import {
   MaterialPalette,
   SensorAssembly,
   TvAssembly,
+  createAccessControlTerminal,
   createAlexaSpeaker,
   createBathtubAndVanity,
   createBurgundyArchCircularBed,
@@ -330,34 +331,40 @@ export function buildVillaScene(
     parent.add(frame);
 
     const doorH = isLuxuryEntrance ? 2.85 : 2.45;
-    const jambThick = isLuxuryEntrance ? 0.28 : 0.18;
+    const archR = width / 2;
+    const springY = isLuxuryEntrance ? doorH - archR : doorH;
+    const jambThick = isLuxuryEntrance ? 0.3 : 0.18;
     const jambW = isLuxuryEntrance ? 0.12 : 0.08;
+    const jambH = isLuxuryEntrance ? springY + 0.02 : doorH + 0.08;
     const jambL = new THREE.Mesh(
-      new THREE.BoxGeometry(jambThick, doorH + 0.08, jambW),
+      new THREE.BoxGeometry(jambThick, jambH, jambW),
       mats.darkMetal
     );
-    jambL.position.set(0, (doorH + 0.08) / 2, -width / 2 - jambW / 2);
+    jambL.position.set(0, jambH / 2, -width / 2 - jambW / 2);
+    jambL.castShadow = true;
     frame.add(jambL);
 
     const jambR = jambL.clone();
     jambR.position.z = width / 2 + jambW / 2;
     frame.add(jambR);
 
-    const header = new THREE.Mesh(
-      new THREE.BoxGeometry(jambThick, isLuxuryEntrance ? 0.14 : 0.1, width + jambW * 2),
-      mats.darkMetal
-    );
-    header.position.set(0, doorH + 0.06, 0);
-    frame.add(header);
-
-    const transomH = WALL_HEIGHT - (doorH + (isLuxuryEntrance ? 0.13 : 0.1));
-    if (transomH > 0.05) {
-      const transom = new THREE.Mesh(
-        new THREE.BoxGeometry(isLuxuryEntrance ? 0.24 : 0.18, transomH, width + jambW * 2),
-        mats.plaster
+    if (!isLuxuryEntrance) {
+      const header = new THREE.Mesh(
+        new THREE.BoxGeometry(jambThick, 0.1, width + jambW * 2),
+        mats.darkMetal
       );
-      transom.position.set(0, doorH + (isLuxuryEntrance ? 0.13 : 0.1) + transomH / 2, 0);
-      frame.add(transom);
+      header.position.set(0, doorH + 0.06, 0);
+      frame.add(header);
+
+      const transomH = WALL_HEIGHT - (doorH + 0.1);
+      if (transomH > 0.05) {
+        const transom = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, transomH, width + jambW * 2),
+          mats.plaster
+        );
+        transom.position.set(0, doorH + 0.1 + transomH / 2, 0);
+        frame.add(transom);
+      }
     }
 
     const lockLedMat = trackMat(
@@ -375,82 +382,126 @@ export function buildVillaScene(
     let pivotRight: THREE.Group | undefined;
 
     if (isLuxuryEntrance) {
+      const R = archR;
       const leafW = width / 2 - 0.015;
-      const buildLuxuryLeaf = (leafPivot: THREE.Group, dirSign: 1 | -1) => {
-        const centerZ = dirSign * (leafW / 2);
-        const borderV = new THREE.BoxGeometry(0.08, doorH, 0.08);
-        const stileOuter = new THREE.Mesh(borderV, mats.darkMetal);
-        stileOuter.position.set(0, doorH / 2, dirSign * 0.04);
-        stileOuter.castShadow = true;
-        leafPivot.add(stileOuter);
+      const arcSegs = 32;
+      const archTopAt = (u: number) => {
+        const dz = R - u;
+        return springY + Math.sqrt(Math.max(0, R * R - dz * dz));
+      };
 
-        const stileInner = new THREE.Mesh(borderV, mats.darkMetal);
-        stileInner.position.set(0, doorH / 2, dirSign * (leafW - 0.04));
-        stileInner.castShadow = true;
-        leafPivot.add(stileInner);
-
-        const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, leafW), mats.darkMetal);
-        railTop.position.set(0, doorH - 0.05, centerZ);
-        leafPivot.add(railTop);
-
-        const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, leafW), mats.darkMetal);
-        railBot.position.set(0, 0.06, centerZ);
-        leafPivot.add(railBot);
-
-        const woodW = leafW - 0.34;
-        const woodCore = new THREE.Mesh(
-          new THREE.BoxGeometry(0.068, doorH - 0.22, woodW),
-          mats.walnutSlats
+      // Shape coords: X = distance from outer pivot (or centered frame Z), Y = height.
+      const addArchPiece = (
+        target: THREE.Group,
+        shape: THREE.Shape,
+        depth: number,
+        mat: THREE.Material,
+        align: 1 | -1 | 0,
+        baseY = 0
+      ) => {
+        const mesh = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(shape, {
+            depth,
+            bevelEnabled: false,
+            curveSegments: 24,
+          }),
+          mat
         );
-        woodCore.position.set(0, doorH / 2, dirSign * (0.08 + woodW / 2));
-        woodCore.castShadow = true;
-        leafPivot.add(woodCore);
+        if (align === 0) {
+          mesh.rotation.y = -Math.PI / 2;
+          mesh.position.x = depth / 2;
+        } else {
+          mesh.rotation.y = align === 1 ? -Math.PI / 2 : Math.PI / 2;
+          mesh.position.x = align === 1 ? depth / 2 : -depth / 2;
+        }
+        mesh.position.y = baseY;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        target.add(mesh);
+        return mesh;
+      };
 
-        const brassTrim = new THREE.Mesh(
-          new THREE.BoxGeometry(0.076, doorH - 0.2, 0.025),
+      const makeLeafShape = (inset: number, bottomInset: number) => {
+        const s = new THREE.Shape();
+        const u0 = inset;
+        const u1 = leafW - inset;
+        const yBottom = bottomInset;
+        const topAt = (u: number) => Math.max(yBottom + 0.03, archTopAt(u) - inset);
+        s.moveTo(u0, yBottom);
+        s.lineTo(u0, topAt(u0));
+        const steps = 28;
+        for (let i = 1; i <= steps; i++) {
+          const u = u0 + ((u1 - u0) * i) / steps;
+          s.lineTo(u, topAt(u));
+        }
+        s.lineTo(u1, yBottom);
+        s.closePath();
+        return s;
+      };
+
+      const leafOuter = makeLeafShape(0, 0);
+      const leafBandShape = makeLeafShape(0, 0);
+      leafBandShape.holes.push(makeLeafShape(0.075, 0.11));
+      const leafCoreShape = makeLeafShape(0.062, 0.095);
+
+      const buildLuxuryLeaf = (leafPivot: THREE.Group, dirSign: 1 | -1) => {
+        // Recessed arched walnut slab
+        addArchPiece(leafPivot, leafCoreShape, 0.066, mats.walnutSlats, dirSign);
+
+        // Dark bronze arched border frame (stiles, bottom rail & arch head)
+        addArchPiece(leafPivot, leafBandShape, 0.086, mats.darkMetal, dirSign);
+
+        // Slim brass inlay strip following the meeting-stile side
+        const inlayU = leafW - 0.175;
+        const inlayBottom = 0.17;
+        const inlayTop = archTopAt(inlayU) - 0.115;
+        const inlay = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, inlayTop - inlayBottom, 0.024),
           mats.brass
         );
-        brassTrim.position.set(0, doorH / 2, dirSign * (0.08 + woodW + 0.015));
-        leafPivot.add(brassTrim);
+        inlay.position.set(0, (inlayTop + inlayBottom) / 2, dirSign * inlayU);
+        leafPivot.add(inlay);
 
-        const glassStrip = new THREE.Mesh(
-          new THREE.BoxGeometry(0.028, doorH - 0.22, 0.15),
-          mats.glass
-        );
-        glassStrip.position.set(0, doorH / 2, dirSign * (leafW - 0.155));
-        leafPivot.add(glassStrip);
-
+        // Long vertical brass pull bars mounted on the meeting stiles
+        const pullU = leafW - 0.045;
         [-0.085, 0.085].forEach((hx) => {
           const pullBar = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.017, 0.017, 1.48, 12),
+            new THREE.CylinderGeometry(0.019, 0.019, 1.34, 14),
             mats.brass
           );
-          pullBar.position.set(hx, 1.32, dirSign * (leafW - 0.24));
+          pullBar.position.set(hx, 1.26, dirSign * pullU);
+          pullBar.castShadow = true;
           leafPivot.add(pullBar);
 
-          [0.72, 1.92].forEach((sy) => {
+          [0.78, 1.74].forEach((sy) => {
             const standoff = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.012, 0.012, 0.065, 8),
+              new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8),
               mats.brass
             );
             standoff.rotation.z = Math.PI / 2;
-            standoff.position.set(hx * 0.52, sy, dirSign * (leafW - 0.24));
+            standoff.position.set(hx > 0 ? 0.047 : -0.047, sy, dirSign * pullU);
             leafPivot.add(standoff);
           });
         });
 
+        // Arch-shaped invisible hit target matching the leaf silhouette
         const leafHit = new THREE.Mesh(
-          new THREE.BoxGeometry(0.36, doorH, leafW),
+          new THREE.ExtrudeGeometry(leafOuter, {
+            depth: 0.36,
+            bevelEnabled: false,
+            curveSegments: 16,
+          }),
           new THREE.MeshBasicMaterial({ visible: false })
         );
-        leafHit.position.set(0, doorH / 2, centerZ);
+        leafHit.rotation.y = dirSign === 1 ? -Math.PI / 2 : Math.PI / 2;
+        leafHit.position.x = dirSign === 1 ? 0.18 : -0.18;
         leafPivot.add(leafHit);
         registerInteractable(leafHit, {
           id: dirSign === 1 ? id : `${id}-r`,
           type: 'door',
           roomId,
           label,
-          sublabel: 'Click or press E to open / close Villa Entrance',
+          sublabel: 'Click or press E · Face ID / Access Control entrance',
         });
       };
 
@@ -461,6 +512,38 @@ export function buildVillaScene(
       frame.add(pivotRight);
       buildLuxuryLeaf(pivotRight, -1);
 
+      // Plaster spandrel filling above the arch up to wall head
+      const spandrelShape = new THREE.Shape();
+      spandrelShape.moveTo(-R, WALL_HEIGHT);
+      spandrelShape.lineTo(R, WALL_HEIGHT);
+      spandrelShape.lineTo(R, springY);
+      for (let i = 1; i <= arcSegs; i++) {
+        const a = (i / arcSegs) * Math.PI;
+        spandrelShape.lineTo(Math.cos(a) * R, springY + Math.sin(a) * R);
+      }
+      spandrelShape.lineTo(-R, springY);
+      spandrelShape.closePath();
+      addArchPiece(frame, spandrelShape, 0.17, mats.plaster, 0);
+
+      // Dark bronze semicircular arch surround (aligned with jamb outer edges)
+      const ringDepth = 0.34;
+      const ringOuterR = R + jambW;
+      const ringShape = new THREE.Shape();
+      for (let i = 0; i <= arcSegs; i++) {
+        const a = (i / arcSegs) * Math.PI;
+        const px = Math.cos(a) * ringOuterR;
+        const py = Math.sin(a) * ringOuterR;
+        if (i === 0) ringShape.moveTo(px, py);
+        else ringShape.lineTo(px, py);
+      }
+      ringShape.lineTo(-R, 0);
+      for (let i = 1; i <= arcSegs; i++) {
+        const a = Math.PI - (i / arcSegs) * Math.PI;
+        ringShape.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+      }
+      ringShape.closePath();
+      addArchPiece(frame, ringShape, ringDepth, mats.darkMetal, 0, springY);
+
       const portalGlowMat = trackMat(
         new THREE.MeshStandardMaterial({
           color: 0xffdfab,
@@ -468,13 +551,44 @@ export function buildVillaScene(
           emissiveIntensity: 1.5,
         })
       );
-      [-width / 2 - 0.01, width / 2 + 0.01].forEach((lz) => {
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.025, doorH, 0.02), portalGlowMat);
-        strip.position.set(-0.125, doorH / 2, lz);
+
+      // Warm LED reveals along the exterior jamb faces
+      [-1, 1].forEach((side) => {
+        const strip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.022, springY - 0.06, 0.022),
+          portalGlowMat
+        );
+        strip.position.set(
+          -(jambThick / 2 + 0.006),
+          springY / 2,
+          side * (R + jambW / 2)
+        );
         frame.add(strip);
       });
+
+      // Arch LED halo on the exterior face of the bronze arch
+      const haloInnerR = R + 0.032;
+      const haloOuterR = R + 0.064;
+      const haloShape = new THREE.Shape();
+      for (let i = 0; i <= arcSegs; i++) {
+        const a = (i / arcSegs) * Math.PI;
+        const px = Math.cos(a) * haloOuterR;
+        const py = Math.sin(a) * haloOuterR;
+        if (i === 0) haloShape.moveTo(px, py);
+        else haloShape.lineTo(px, py);
+      }
+      haloShape.lineTo(-haloInnerR, 0);
+      for (let i = 1; i <= arcSegs; i++) {
+        const a = Math.PI - (i / arcSegs) * Math.PI;
+        haloShape.lineTo(Math.cos(a) * haloInnerR, Math.sin(a) * haloInnerR);
+      }
+      haloShape.closePath();
+      const halo = addArchPiece(frame, haloShape, 0.014, portalGlowMat, 0, springY);
+      halo.position.x = -(ringDepth / 2) - 0.002;
+      halo.castShadow = false;
+
       const sill = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, 0.025, width + 0.24),
+        new THREE.BoxGeometry(0.34, 0.025, width + 0.24),
         mats.brass
       );
       sill.position.set(0, 0.012, 0);
@@ -501,8 +615,9 @@ export function buildVillaScene(
       canopyLed.position.set(-0.34, 3.12, 0);
       frame.add(canopyLed);
 
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.03), lockLedMat);
-      led.position.set(0, 1.38, leafW - 0.03);
+      // Smart lock status LED on the meeting stile (amber locked / green unlocked)
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.045, 0.022), lockLedMat);
+      led.position.set(0, 1.46, leafW - 0.045);
       pivot.add(led);
     } else {
       const leaf = new THREE.Mesh(
@@ -841,9 +956,13 @@ export function buildVillaScene(
     y: number,
     z: number,
     rotY: number,
-    floor: FloorLevel
+    floor: FloorLevel,
+    variant: 'standard' | 'entrance' = 'standard'
   ) {
-    const reader: FaceDetectionAssembly = createFaceDetectionTerminal(mats, doorLabel);
+    const reader: FaceDetectionAssembly =
+      variant === 'entrance'
+        ? createAccessControlTerminal(mats, doorLabel)
+        : createFaceDetectionTerminal(mats, doorLabel);
     reader.group.position.set(x, y, z);
     reader.group.rotation.y = rotY;
     parent.add(reader.group);
@@ -852,8 +971,14 @@ export function buildVillaScene(
       id,
       type: 'face_id',
       roomId,
-      label: `Face Detection · ${doorLabel}`,
-      sublabel: 'Click or press E for Face ID biometric unlock',
+      label:
+        variant === 'entrance'
+          ? `Access Control · ${doorLabel}`
+          : `Face Detection · ${doorLabel}`,
+      sublabel:
+        variant === 'entrance'
+          ? 'Click or press E for Face ID / PIN / Card unlock'
+          : 'Click or press E for Face ID biometric unlock',
     });
 
     faceReaders.push({
@@ -928,8 +1053,21 @@ export function buildVillaScene(
     py: number,
     pz: number,
     rotY: number,
-    floor: FloorLevel
-  ) => addFaceDetectionReader(parent, id, roomId, label, ax(px), py, az(pz), rotY, floor);
+    floor: FloorLevel,
+    variant: 'standard' | 'entrance' = 'standard'
+  ) =>
+    addFaceDetectionReader(
+      parent,
+      id,
+      roomId,
+      label,
+      ax(px),
+      py,
+      az(pz),
+      rotY,
+      floor,
+      variant
+    );
   const P = (px: number, py: number, pz: number) => new THREE.Vector3(ax(px), py, az(pz));
 
   // =========================================================================
@@ -1339,8 +1477,10 @@ export function buildVillaScene(
   // --- FOYER SOUTH WALL + LUXURY MAIN ENTRANCE (Z=13.495) ---
   wPlan(groundGroup, 7.13, 13.495, 7.95, 13.495, 0, WALL_HEIGHT, 0.17, 0);
   dPlan(groundGroup, 'door-foyer', 'foyer', 'Main Villa Entrance Door', 8.835, 13.495, 0, Math.PI / 2, 1.77, 0, true);
-  frPlan(groundGroup, 'face-foyer-ext', 'foyer', 'MAIN ENTRANCE', 10.1, 1.46, 13.68, 0, 0);
-  frPlan(groundGroup, 'face-foyer-int', 'foyer', 'MAIN ENTRANCE', 7.72, 1.46, 13.29, Math.PI, 0);
+  // Exterior wall-mounted access control unit (Face ID / PIN / NFC) left of the door, flush on wall face
+  frPlan(groundGroup, 'face-foyer-ext', 'foyer', 'MAIN ENTRANCE', 7.46, 1.45, 13.581, 0, 0, 'entrance');
+  // Interior flush exit reader on foyer side of the wall, left of the door
+  frPlan(groundGroup, 'face-foyer-int', 'foyer', 'MAIN ENTRANCE', 7.72, 1.46, 13.409, Math.PI, 0);
   wPlan(groundGroup, 9.72, 13.495, 14.12, 13.495, 0, WALL_HEIGHT, 0.16, 0);
 
   // --- SERVICE BLOCK OUTER WALLS (plan X 9.93..16.22, Z 8.64..17.7) ---

@@ -1483,19 +1483,34 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     <div className="mt-2 flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          if (roomState.doorLocked) {
+                            onOpenOverlay({
+                              type: 'face_id',
+                              roomId: activeRoomId,
+                              doorLabel:
+                                activeRoomId === 'foyer' ? 'Main Villa Entrance Door' : activeRoom.name,
+                            });
+                            return;
+                          }
                           onUpdateRoom(
                             activeRoomId,
-                            {
-                              doorOpen: !roomState.doorOpen,
-                              doorLocked: false,
-                            },
+                            { doorOpen: !roomState.doorOpen },
                             `Door ${!roomState.doorOpen ? 'Opened' : 'Closed'}`
-                          )
-                        }
+                          );
+                        }}
                         className="flex flex-1 items-center justify-center gap-1 rounded bg-[#1a2f28] py-1 text-[11px] text-[#d7e5df] hover:bg-[#27443a] cursor-pointer"
+                        title={
+                          roomState.doorLocked
+                            ? 'Door is locked — authenticate via Face ID / Access Control'
+                            : undefined
+                        }
                       >
-                        <DoorOpen className="h-3 w-3" />
+                        {roomState.doorLocked ? (
+                          <Lock className="h-3 w-3 text-[#f59e0b]" />
+                        ) : (
+                          <DoorOpen className="h-3 w-3" />
+                        )}
                         {roomState.doorOpen ? 'Close' : 'Open'}
                       </button>
                       <button

@@ -374,7 +374,18 @@ export class VillaSceneManager {
     for (const hit of hits) {
       const info = this.villa.interactables.get(hit.object);
       if (info && this.isInteractableOnActiveFloor(hit.object)) {
-        nextHover = info;
+        const roomState = this.knxState.rooms[info.roomId];
+        if (info.type === 'door' && roomState?.doorLocked) {
+          nextHover = {
+            ...info,
+            sublabel:
+              info.roomId === 'foyer'
+                ? 'Locked · Use wall Access Control (Face ID / PIN / Card) or ask Alexa to unlock'
+                : 'Locked · Unlock via Face ID reader or ask Alexa',
+          };
+        } else {
+          nextHover = info;
+        }
         break;
       }
     }

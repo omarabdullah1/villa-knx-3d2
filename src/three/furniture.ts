@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   HvacDialTexture,
   ProceduralTexturePack,
+  createAccessKeypadTexture,
   createFaceIdTexture,
   createKnxPanelTexture,
 } from './textures';
@@ -1837,6 +1838,87 @@ export function createFaceDetectionTerminal(
     new THREE.MeshBasicMaterial({ visible: false })
   );
   hitbox.position.z = 0.04;
+  hitbox.layers.set(1);
+  group.add(hitbox);
+
+  return { group, ledMat, hitbox };
+}
+
+export function createAccessControlTerminal(
+  mats: MaterialPalette,
+  doorLabel: string
+): FaceDetectionAssembly {
+  const group = new THREE.Group();
+
+  // Wall-mounted brass bezel + dark housing for the main entrance access station
+  const outerBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.226, 0.405, 0.03),
+    mats.brass
+  );
+  outerBezel.position.z = 0.015;
+  outerBezel.castShadow = true;
+  group.add(outerBezel);
+
+  const housing = new THREE.Mesh(
+    new THREE.BoxGeometry(0.208, 0.387, 0.036),
+    mats.darkMetal
+  );
+  housing.position.z = 0.019;
+  group.add(housing);
+
+  // Face ID biometric display
+  const faceTex = createFaceIdTexture(doorLabel);
+  const screenMat = new THREE.MeshStandardMaterial({
+    map: faceTex,
+    emissiveMap: faceTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 1.05,
+    roughness: 0.16,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.172, 0.258), screenMat);
+  screen.position.set(0, 0.058, 0.039);
+  group.add(screen);
+
+  // Physical IR / camera lenses over the sensor bar
+  [-0.027, 0.027].forEach((lx) => {
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0095, 0.0095, 0.006, 14),
+      mats.chrome
+    );
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(lx, 0.162, 0.041);
+    group.add(lens);
+  });
+
+  // Keypad + NFC contactless reader below the Face ID display
+  const keyTex = createAccessKeypadTexture();
+  const keyMat = new THREE.MeshStandardMaterial({
+    map: keyTex,
+    emissiveMap: keyTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.85,
+    roughness: 0.18,
+  });
+  const keypad = new THREE.Mesh(new THREE.PlaneGeometry(0.172, 0.102), keyMat);
+  keypad.position.set(0, -0.12, 0.039);
+  group.add(keypad);
+
+  // Status LED bar (blue = ready, amber = locked, green = unlocked)
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x38bdf8,
+    emissiveIntensity: 1.4,
+    roughness: 0.2,
+  });
+  const statusLed = new THREE.Mesh(new THREE.BoxGeometry(0.172, 0.009, 0.006), ledMat);
+  statusLed.position.set(0, -0.18, 0.04);
+  group.add(statusLed);
+
+  const hitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.56, 0.26),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitbox.position.z = 0.055;
   hitbox.layers.set(1);
   group.add(hitbox);
 

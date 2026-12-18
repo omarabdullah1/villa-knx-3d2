@@ -301,12 +301,26 @@ export default function App() {
         );
       } else if (item.type === 'door') {
         if (rs.doorLocked) {
-          knxAudio.playLockChime(false);
-          handleUpdateRoom(
-            item.roomId,
-            { doorLocked: false, doorOpen: true },
-            'Smart Door Unlocked & Opened'
-          );
+          knxAudio.playLockChime(true);
+          if (item.roomId === 'foyer') {
+            setActiveRoomId(item.roomId);
+            setActiveOverlay({
+              type: 'face_id',
+              roomId: item.roomId,
+              doorLabel: 'Main Villa Entrance Door',
+            });
+            pushLog(
+              ROOM_GROUP_ADDR[item.roomId],
+              rmName,
+              'Main Entrance Locked · Authenticate via Face ID / Access Control'
+            );
+          } else {
+            pushLog(
+              ROOM_GROUP_ADDR[item.roomId],
+              rmName,
+              'Door Locked · Unlock via Face ID reader or Alexa'
+            );
+          }
         } else {
           knxAudio.playRelayClick(!rs.doorOpen);
           handleUpdateRoom(

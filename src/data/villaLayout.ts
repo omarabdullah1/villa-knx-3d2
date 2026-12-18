@@ -258,7 +258,7 @@ export function createInitialKnxState(): GlobalKnxState {
       living02: makeRoomState({ lightOn: false, coveLedOn: true, hasCurtain: true, hasAlexa: true, dimmer: 55, airQualityPpm: 410 }),
       dining: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasHvac: true, hasAlexa: true, dimmer: 80 }),
       outdoor_cinema: makeRoomState({ lightOn: false, coveLedOn: false, hasTv: true, tvOn: false, dimmer: 70 }),
-      foyer: makeRoomState({ lightOn: true, coveLedOn: true, hasLock: true, doorLocked: false, doorOpen: false, hasAlexa: true, dimmer: 82 }),
+      foyer: makeRoomState({ lightOn: true, coveLedOn: true, hasLock: true, doorLocked: true, doorOpen: false, hasAlexa: true, dimmer: 82 }),
       breakfast: makeRoomState({ lightOn: false, coveLedOn: false, hasAlexa: true, dimmer: 75 }),
       kitchen: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasHvac: true, hasLock: true, dimmer: 90 }),
       guest_bed: makeRoomState({ lightOn: false, coveLedOn: false, hasCurtain: true, hasTv: true, hasHvac: true, hasLock: true, hasAlexa: true, dimmer: 68 }),
