@@ -1520,8 +1520,8 @@ export function buildVillaScene(
   wPlan(groundGroup, 5.98, 10.33, 7.11, 10.33, 0, WALL_HEIGHT, 0.16, 0);
   frPlan(groundGroup, 'face-guest_bath', 'guest_bath', 'GUEST BATH', 6.2, 1.46, 10.47, Math.PI, 0);
 
-  // Foyer west / guest toilet east continuous wall X=7.18
-  wPlan(groundGroup, 7.18, 8.74, 7.18, 13.58, 0, WALL_HEIGHT, 0.14, 0);
+  // Foyer west / guest toilet east wall X=7.18 (starts at guest toilet north wall Z=10.33)
+  wPlan(groundGroup, 7.18, 10.33, 7.18, 13.58, 0, WALL_HEIGHT, 0.14, 0);
 
   // --- FOYER SOUTH WALL + LUXURY MAIN ENTRANCE (Z=13.495) ---
   wPlan(groundGroup, 7.13, 13.495, 7.95, 13.495, 0, WALL_HEIGHT, 0.17, 0);
@@ -2441,7 +2441,7 @@ export function buildVillaScene(
   foyerCeil.position.set(0.39, WALL_HEIGHT - 0.025, 2.58);
   groundGroup.add(foyerCeil);
 
-  addWallKnxCluster(groundGroup, 'foyer', 'SENIRO GOOD', -0.9, 1.38, 1.4, Math.PI / 2, false);
+  addWallKnxCluster(groundGroup, 'foyer', 'SENIRO GOOD', -0.9, 1.38, 2.45, Math.PI / 2, false);
 
   const foyerSensor = createPirSensor(mats);
   foyerSensor.group.position.set(0.4, WALL_HEIGHT - 0.02, 2.4);
