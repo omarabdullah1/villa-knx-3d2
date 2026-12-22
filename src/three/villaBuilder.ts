@@ -28,7 +28,6 @@ import {
   createDoubleVanity,
   createFaceDetectionTerminal,
   createFlutedChromeColumn,
-  createFoyerReceptionDesk,
   createGlobeSconce,
   createHeroTeardropPendant,
   createHvacDiffuser,
@@ -1430,7 +1429,7 @@ export function buildVillaScene(
   oPlan(groundGroup, 0.55, 8.36, 2.89, 12.63, 0, mats.chevronOak); // Guest bedroom
   oPlan(groundGroup, 2.89, 8.36, 4.45, 10.26, 0, mats.chevronOak); // Guest vestibule
   oPlan(groundGroup, 2.89, 10.4, 4.63, 12.63, 0, mats.checkerRosso); // Guest dressing/bath
-  oPlan(groundGroup, 4.89, 9.6, 7.11, 13.15, 0, mats.checkerRosso); // Guest toilet
+  oPlan(groundGroup, 4.89, 10.4, 7.11, 13.15, 0, mats.checkerRosso); // Guest toilet
 
   // --- GROUND FLOOR NORTH FACADE (Z=0.125) ---
   gPlan(groundGroup, 0.45, 0.125, 4.0, 0.125, 0, WALL_HEIGHT, 0, false); // Living 01 fixed glass
@@ -1515,11 +1514,11 @@ export function buildVillaScene(
   wPlan(groundGroup, 2.815, 10.4, 2.815, 12.63, 0, WALL_HEIGHT, 0.15, 0);
   wPlan(groundGroup, 4.76, 10.4, 4.76, 13.15, 0, WALL_HEIGHT, 0.26, 0);
 
-  // Guest toilet north wall + door (Z=9.52)
-  wPlan(groundGroup, 4.63, 9.52, 5.08, 9.52, 0, WALL_HEIGHT, 0.16, 0);
-  dPlan(groundGroup, 'door-guest_bath', 'guest_bath', 'Guest Bath Door', 5.53, 9.52, 0, Math.PI / 2, 0.9, 0);
-  wPlan(groundGroup, 5.98, 9.52, 7.11, 9.52, 0, WALL_HEIGHT, 0.16, 0);
-  frPlan(groundGroup, 'face-guest_bath', 'guest_bath', 'GUEST BATH', 6.2, 1.46, 9.66, Math.PI, 0);
+  // Guest toilet north wall + door (Z=10.33, flush with guest dressing wall)
+  wPlan(groundGroup, 4.89, 10.33, 5.08, 10.33, 0, WALL_HEIGHT, 0.16, 0);
+  dPlan(groundGroup, 'door-guest_bath', 'guest_bath', 'Guest Bath Door', 5.53, 10.33, 0, Math.PI / 2, 0.9, 0);
+  wPlan(groundGroup, 5.98, 10.33, 7.11, 10.33, 0, WALL_HEIGHT, 0.16, 0);
+  frPlan(groundGroup, 'face-guest_bath', 'guest_bath', 'GUEST BATH', 6.2, 1.46, 10.47, Math.PI, 0);
 
   // Foyer west / guest toilet east continuous wall X=7.18
   wPlan(groundGroup, 7.18, 8.74, 7.18, 13.58, 0, WALL_HEIGHT, 0.14, 0);
@@ -2363,27 +2362,27 @@ export function buildVillaScene(
   });
   roomRigs.guest_bed.curtains.push(guestDressCurtain);
 
-  // --- GUEST POWDER BATHROOM (app x -3.31..-1.09, z 1.15..4.70) ---
-  const guestBathCeil = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 3.3), mats.hammeredMetal);
-  guestBathCeil.position.set(-2.2, WALL_HEIGHT - 0.025, 2.9);
+  // --- GUEST POWDER BATHROOM (app x -3.31..-1.09, z 1.95..4.70) ---
+  const guestBathCeil = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 2.7), mats.hammeredMetal);
+  guestBathCeil.position.set(-2.2, WALL_HEIGHT - 0.025, 3.33);
   groundGroup.add(guestBathCeil);
 
-  const rossoWall = new THREE.Mesh(new THREE.BoxGeometry(0.05, WALL_HEIGHT, 3.2), mats.rossoLevanto);
-  rossoWall.position.set(-1.13, WALL_HEIGHT / 2, 2.95);
+  const rossoWall = new THREE.Mesh(new THREE.BoxGeometry(0.05, WALL_HEIGHT, 2.7), mats.rossoLevanto);
+  rossoWall.position.set(-1.13, WALL_HEIGHT / 2, 3.33);
   groundGroup.add(rossoWall);
 
   const guestTrough = createTroughVanity(mats, 1.65);
-  guestTrough.position.set(-1.42, 0, 2.65);
+  guestTrough.position.set(-1.42, 0, 2.95);
   guestTrough.rotation.y = -Math.PI / 2;
   groundGroup.add(guestTrough);
 
   const guestBathPendant = createTeardropClusterPendant(mats, 3, 0.85);
-  guestBathPendant.group.position.set(-2.2, WALL_HEIGHT, 2.9);
+  guestBathPendant.group.position.set(-2.2, WALL_HEIGHT, 3.33);
   groundGroup.add(guestBathPendant.group);
   roomRigs.guest_bath.chandelierMat = guestBathPendant.emissiveMat;
 
   const guestBathSwitch = createKnxTouchPanel(mats, 'GUEST BATH', true);
-  guestBathSwitch.group.position.set(-1.07, 1.35, 1.55);
+  guestBathSwitch.group.position.set(-1.07, 1.35, 2.36);
   guestBathSwitch.group.rotation.y = -Math.PI / 2;
   groundGroup.add(guestBathSwitch.group);
   registerInteractable(guestBathSwitch.hitbox, {
@@ -2441,11 +2440,6 @@ export function buildVillaScene(
   const foyerCeil = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 4.7), mats.hammeredMetal);
   foyerCeil.position.set(0.39, WALL_HEIGHT - 0.025, 2.58);
   groundGroup.add(foyerCeil);
-
-  const foyerDesk = createFoyerReceptionDesk(mats);
-  foyerDesk.position.set(0.35, 0, 2.35);
-  foyerDesk.rotation.y = -Math.PI / 2;
-  groundGroup.add(foyerDesk);
 
   addWallKnxCluster(groundGroup, 'foyer', 'SENIRO GOOD', -0.9, 1.38, 1.4, Math.PI / 2, false);
 
