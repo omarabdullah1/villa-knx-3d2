@@ -121,6 +121,7 @@ export interface AlexaCommand {
   id: string;
   phrase: string;
   arabicLabel: string;
+  englishLabel?: string;
   effect:
     | 'room_bright'
     | 'room_dim'

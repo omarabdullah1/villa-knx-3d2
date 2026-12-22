@@ -30,6 +30,7 @@ import {
   Radio,
   ScanFace,
   Send,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -147,7 +148,15 @@ export const KnxHud: React.FC<KnxHudProps> = ({
   const [faceScanStatus, setFaceScanStatus] = useState<'idle' | 'scanning' | 'verified'>('idle');
   const [selectedProfile, setSelectedProfile] = useState<string>('Owner · Master');
 
-  const [voiceLang, setVoiceLang] = useState<VoiceLanguage>('ar-EG');
+  const [showSettings, setShowSettings] = useState(false);
+  const [arabicVoiceEnabled, setArabicVoiceEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('ignova.voice.arabicEnabled') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguage>('en-US');
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceInterim, setVoiceInterim] = useState('');
   const [voiceHeard, setVoiceHeard] = useState('');
@@ -164,6 +173,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
   activeRoomRef.current = activeRoomId;
   const handleVoiceTextRef = useRef<(raw: string) => void>(() => {});
   const voiceSupported = getSpeechRecognitionCtor() !== null;
+  const voiceUiAr = arabicVoiceEnabled && voiceLang === 'ar-EG';
 
   const activeRoom = ROOM_BOUNDS.find((r) => r.id === activeRoomId) ?? ROOM_BOUNDS[0];
   const roomState = knx.rooms[activeRoomId];
@@ -193,26 +203,46 @@ export const KnxHud: React.FC<KnxHudProps> = ({
   function handleVoiceText(raw: string) {
     const heard = raw.trim();
     if (!heard) {
-      setVoiceFeedback({
-        kind: 'error',
-        title: 'لم يتم سماع أي أمر',
-        detail: 'اضغط على المايك وتحدث بوضوح.',
-      });
+      setVoiceFeedback(
+        voiceUiAr
+          ? {
+              kind: 'error',
+              title: 'لم يتم سماع أي أمر',
+              detail: 'اضغط على المايك وتحدث بوضوح.',
+            }
+          : {
+              kind: 'error',
+              title: 'No command heard',
+              detail: 'Tap the mic and speak clearly.',
+            }
+      );
       return;
     }
     setVoiceHeard(heard);
-    const resolved = resolveVoiceCommand(heard, activeRoomRef.current);
+    const resolved = resolveVoiceCommand(heard, activeRoomRef.current, arabicVoiceEnabled);
     if (!resolved) {
-      setVoiceFeedback({
-        kind: 'error',
-        title: 'مش فاهم الأمر',
-        detail:
-          'جرّب: «شغلي النور» · «اقفلي الستائر» · «خلي حرارة المسبح 30» · «شغلي كل أنوار الفيلا» · "Turn on the lights"',
-      });
+      setVoiceFeedback(
+        voiceUiAr
+          ? {
+              kind: 'error',
+              title: 'مش فاهم الأمر',
+              detail:
+                'جرّب: «شغلي النور» · «اقفلي الستائر» · «خلي حرارة المسبح 30» · «شغلي كل أنوار الفيلا» · "Turn on the lights"',
+            }
+          : {
+              kind: 'error',
+              title: 'Command not recognized',
+              detail:
+                'Try: "Turn on the lights" · "Close the curtains" · "Set pool temperature to 30" · "Turn on all lights"',
+            }
+      );
       return;
     }
     onExecuteAlexaCommand(resolved.roomId, resolved.cmd);
-    setLastAlexaExecuted(resolved.cmd.arabicLabel);
+    const executedLabel = voiceUiAr
+      ? resolved.cmd.arabicLabel
+      : resolved.cmd.englishLabel ?? resolved.cmd.phrase;
+    setLastAlexaExecuted(executedLabel);
     const rm = ROOM_BOUNDS.find((r) => r.id === resolved.roomId);
     const isGlobalEffect = [
       'pool_temp',
@@ -230,12 +260,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
     ].includes(resolved.cmd.effect);
     setVoiceFeedback({
       kind: 'success',
-      title: `تم التنفيذ: ${resolved.cmd.arabicLabel}`,
+      title: voiceUiAr ? `تم التنفيذ: ${executedLabel}` : `Executed: ${executedLabel}`,
       detail:
         resolved.cmd.scope === 'villa' || isGlobalEffect
           ? 'Scope: Whole Villa'
           : rm
-          ? `Scope: ${rm.arabicName} (${rm.name})`
+          ? voiceUiAr
+            ? `Scope: ${rm.arabicName} (${rm.name})`
+            : `Scope: ${rm.name}`
           : undefined,
     });
   }
@@ -243,10 +275,14 @@ export const KnxHud: React.FC<KnxHudProps> = ({
 
   function startVoiceListening(langOverride?: VoiceLanguage) {
     const Ctor = getSpeechRecognitionCtor();
-    const lang = langOverride ?? voiceLang;
+    const requestedLang = langOverride ?? voiceLang;
+    const lang: VoiceLanguage = arabicVoiceEnabled ? requestedLang : 'en-US';
+    const uiAr = arabicVoiceEnabled && lang === 'ar-EG';
     if (!Ctor) {
       setVoiceError(
-        'المتصفح ده مش بيدعم التعرف على الصوت. استخدم Chrome أو Edge، أو اكتب الأمر بالأسفل.'
+        uiAr
+          ? 'المتصفح ده مش بيدعم التعرف على الصوت. استخدم Chrome أو Edge، أو اكتب الأمر بالأسفل.'
+          : 'Voice recognition is not supported in this browser. Use Chrome or Edge, or type the command below.'
       );
       return;
     }
@@ -263,8 +299,12 @@ export const KnxHud: React.FC<KnxHudProps> = ({
     setVoiceInterim('');
     setVoiceFeedback({
       kind: 'info',
-      title: 'جاري الاستماع...',
-      detail: lang === 'ar-EG' ? 'اتكلم بالعربي المصري أو الإنجليزي' : 'Speak Arabic or English',
+      title: uiAr ? 'جاري الاستماع...' : 'Listening...',
+      detail: uiAr
+        ? 'اتكلم بالعربي المصري أو الإنجليزي'
+        : arabicVoiceEnabled
+        ? 'Speak English or Arabic'
+        : 'Speak English',
     });
     rec.onstart = () => setVoiceListening(true);
     rec.onresult = (event) => {
@@ -295,13 +335,17 @@ export const KnxHud: React.FC<KnxHudProps> = ({
       setVoiceListening(false);
       setVoiceInterim('');
       setVoiceFeedback(null);
-      const msg = speechErrorMessage(event.error);
+      const msg = speechErrorMessage(event.error, uiAr ? 'ar' : 'en');
       if (msg) setVoiceError(msg);
     };
     rec.onnomatch = () => {
       setVoiceListening(false);
       setVoiceInterim('');
-      setVoiceError('لم أتعرف على الكلام. جرّب مرة أخرى أو اكتب الأمر.');
+      setVoiceError(
+        uiAr
+          ? 'لم أتعرف على الكلام. جرّب مرة أخرى أو اكتب الأمر.'
+          : "Couldn't recognize speech. Try again or type the command."
+      );
     };
     rec.onend = () => {
       setVoiceListening(false);
@@ -314,17 +358,39 @@ export const KnxHud: React.FC<KnxHudProps> = ({
       knxAudio.playAlexaWake();
     } catch {
       setVoiceListening(false);
-      setVoiceError('تعذر بدء الاستماع. جرّب مرة أخرى.');
+      setVoiceError(
+        uiAr
+          ? 'تعذر بدء الاستماع. جرّب مرة أخرى.'
+          : 'Could not start listening. Please try again.'
+      );
     }
   }
 
   function handleVoiceLanguageChange(lang: VoiceLanguage) {
-    if (lang === voiceLang) return;
+    if (!arabicVoiceEnabled || lang === voiceLang) return;
     const wasListening = voiceListening;
     stopVoiceListening();
     setVoiceLang(lang);
+    setVoiceFeedback(null);
+    setVoiceError(null);
     if (wasListening) {
       window.setTimeout(() => startVoiceListening(lang), 180);
+    }
+  }
+
+  function handleToggleArabicVoice() {
+    const next = !arabicVoiceEnabled;
+    stopVoiceListening();
+    setVoiceFeedback(null);
+    setVoiceError(null);
+    setVoiceHeard('');
+    setVoiceInterim('');
+    if (!next) setVoiceLang('en-US');
+    setArabicVoiceEnabled(next);
+    try {
+      window.localStorage.setItem('ignova.voice.arabicEnabled', next ? '1' : '0');
+    } catch {
+      // ignore storage errors
     }
   }
 
@@ -499,7 +565,11 @@ export const KnxHud: React.FC<KnxHudProps> = ({
           <button
             type="button"
             onClick={openAlexaWithVoice}
-            title="Voice command — Arabic / English"
+            title={
+              arabicVoiceEnabled
+                ? 'Voice command — English / Arabic'
+                : 'Voice command — English'
+            }
             aria-label="Voice command (microphone)"
             className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeOverlay?.type === 'alexa'
@@ -523,6 +593,80 @@ export const KnxHud: React.FC<KnxHudProps> = ({
               <VolumeX className="h-3.5 w-3.5 text-[#6d8a82]" />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            title="Settings"
+            aria-label="Settings"
+            aria-expanded={showSettings}
+            className={`rounded-lg border p-2 text-[#b9cdc5] hover:text-white transition-colors cursor-pointer ${
+              showSettings
+                ? 'border-[#4CA585]/60 bg-[#4CA585]/15 text-[#8fe0c2]'
+                : 'border-white/10 bg-[#12211c]'
+            }`}
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+
+          {showSettings && (
+            <div
+              className="pointer-events-auto fixed left-4 top-[84px] z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#6fd3ae]/35 p-4 shadow-2xl"
+              style={{ backgroundColor: 'rgba(11, 24, 20, 0.97)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Settings className="h-4 w-4 text-[#6fd3ae]" />
+                  <h3 className="text-xs font-semibold text-[#eef5f2]">Settings</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings(false)}
+                  aria-label="Close settings"
+                  className="rounded-lg bg-[#1a2f28] p-1.5 text-[#8fa8a0] hover:bg-[#27443a] hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#eef5f2]">
+                    Enable Arabic voice (AR مصري)
+                  </p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-[#8fa8a0]">
+                    Adds Arabic (ar-EG) speech recognition, Arabic text in the Alexa panel, and
+                    Arabic command parsing. Off = English only.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={arabicVoiceEnabled}
+                  aria-label="Enable Arabic voice"
+                  onClick={handleToggleArabicVoice}
+                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                    arabicVoiceEnabled
+                      ? 'border-[#6fd3ae]/60 bg-[#4CA585]'
+                      : 'border-white/10 bg-[#1a2f28]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                      arabicVoiceEnabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <p className="mt-3 rounded-lg border border-white/5 bg-[#0c1915] px-2.5 py-1.5 text-[10px] text-[#8fa8a0]">
+                Current voice mode:{' '}
+                <span className="font-semibold text-[#b7ecd9]">
+                  {arabicVoiceEnabled ? 'English + Arabic (AR مصري)' : 'English only'}
+                </span>
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Leak / Gas Alert Banner (only shown when triggered) */}
@@ -660,7 +804,9 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         ? 'نظام التعرف على الوجه · Face Detection'
                         : activeOverlay.type === 'pool_control'
                         ? 'درجة حرارة مياه المسبح · Pool Water Temperature'
-                        : 'أوامر أليكسا الجاهزة · Alexa Voice'}
+                        : voiceUiAr
+                        ? 'أوامر أليكسا الجاهزة · Alexa Voice'
+                        : 'Alexa Voice Commands'}
                     </h3>
                     <p className="text-[11px] text-[#8fe0c2]/90">
                       {activeOverlay.type === 'pool_control'
@@ -1314,24 +1460,30 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                   <div className="space-y-2.5 rounded-xl border border-[#5D777A]/40 bg-[#0c1915] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[#d7e5df]">
-                        التحدث مع Alexa · Real Voice
+                        {voiceUiAr ? 'التحدث مع Alexa · Real Voice' : 'Talk to Alexa · Real Voice'}
                       </span>
-                      <div className="flex items-center gap-0.5 rounded-md border border-white/5 bg-[#12211c] p-0.5">
-                        {(['ar-EG', 'en-US'] as const).map((lang) => (
-                          <button
-                            key={lang}
-                            type="button"
-                            onClick={() => handleVoiceLanguageChange(lang)}
-                            className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-                              voiceLang === lang
-                                ? 'bg-[#4CA585] text-[#07130f]'
-                                : 'text-[#8fa8a0] hover:text-white'
-                            }`}
-                          >
-                            {lang === 'ar-EG' ? 'AR مصري' : 'EN'}
-                          </button>
-                        ))}
-                      </div>
+                      {arabicVoiceEnabled ? (
+                        <div className="flex items-center gap-0.5 rounded-md border border-white/5 bg-[#12211c] p-0.5">
+                          {(['ar-EG', 'en-US'] as const).map((lang) => (
+                            <button
+                              key={lang}
+                              type="button"
+                              onClick={() => handleVoiceLanguageChange(lang)}
+                              className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                voiceLang === lang
+                                  ? 'bg-[#4CA585] text-[#07130f]'
+                                  : 'text-[#8fa8a0] hover:text-white'
+                              }`}
+                            >
+                              {lang === 'ar-EG' ? 'AR مصري' : 'EN'}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="rounded-md border border-white/5 bg-[#12211c] px-2 py-0.5 text-[10px] font-semibold text-[#8fa8a0]">
+                          EN
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex flex-col items-center gap-2 py-1">
@@ -1359,12 +1511,18 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       </button>
                       <p className="text-center text-[11px] font-medium text-[#d7e5df]">
                         {voiceListening
-                          ? 'جاري الاستماع... اتكلم الآن'
+                          ? voiceUiAr
+                            ? 'جاري الاستماع... اتكلم الآن'
+                            : 'Listening... speak now'
                           : voiceSupported
-                          ? `اضغط المايك واتكلم ${
-                              voiceLang === 'ar-EG' ? 'بالعربي أو الإنجليزي' : 'in English or Arabic'
-                            }`
-                          : 'التعرف الصوتي غير مدعوم في المتصفح ده — اكتب الأمر بالأسفل'}
+                          ? voiceUiAr
+                            ? 'اضغط المايك واتكلم بالعربي أو الإنجليزي'
+                            : `Tap the mic and speak ${
+                                arabicVoiceEnabled ? 'in English or Arabic' : 'in English'
+                              }`
+                          : voiceUiAr
+                          ? 'التعرف الصوتي غير مدعوم في المتصفح ده — اكتب الأمر بالأسفل'
+                          : 'Voice recognition is not supported in this browser — type the command below'}
                       </p>
                       {voiceListening && voiceInterim && (
                         <p
@@ -1376,7 +1534,8 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                       )}
                       {voiceHeard && (
                         <p dir="auto" className="text-center text-[10px] text-[#6d8a82]">
-                          سمعت: <span className="text-[#a6c7c8]">"{voiceHeard}"</span>
+                          {voiceUiAr ? 'سمعت:' : 'Heard:'}{' '}
+                          <span className="text-[#a6c7c8]">"{voiceHeard}"</span>
                         </p>
                       )}
                     </div>
@@ -1411,7 +1570,11 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         type="text"
                         value={voiceText}
                         onChange={(e) => setVoiceText(e.target.value)}
-                        placeholder="أو اكتب أمر: شغلي النور / pool 30"
+                        placeholder={
+                          voiceUiAr
+                            ? 'أو اكتب أمر: شغلي النور / pool 30'
+                            : 'Or type a command: turn on the lights / pool 30'
+                        }
                         dir="auto"
                         aria-label="Type Alexa command"
                         className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#12211c] px-2.5 py-1.5 text-xs text-[#eef5f2] placeholder:text-[#6d8a82] focus:border-[#6fd3ae]/60 focus:outline-none"
@@ -1426,9 +1589,21 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     </form>
 
                     <p className="text-center text-[10px] leading-relaxed text-[#8fa8a0]">
-                      المكان الحالي:{' '}
-                      <span className="font-semibold text-[#b7ecd9]">{activeRoom.arabicName}</span>
-                      {' '}· قل «كل الفيلا» أو «كل الأنوار» لتطبيق الأمر على البيت كله.
+                      {voiceUiAr ? (
+                        <>
+                          المكان الحالي:{' '}
+                          <span className="font-semibold text-[#b7ecd9]">
+                            {activeRoom.arabicName}
+                          </span>{' '}
+                          · قل «كل الفيلا» أو «كل الأنوار» لتطبيق الأمر على البيت كله.
+                        </>
+                      ) : (
+                        <>
+                          Current location:{' '}
+                          <span className="font-semibold text-[#b7ecd9]">{activeRoom.name}</span> ·
+                          Say "whole villa" or "all lights" to apply villa-wide.
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -1438,19 +1613,24 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                     </div>
                   )}
                   <p className="text-[11px] text-[#8fa8a0]">
-                    أو اختر أمرًا جاهزًا لتنفيذه فورًا داخل {ovRoom.arabicName} أو لتحريك الأسانسير:
+                    {voiceUiAr
+                      ? `أو اختر أمرًا جاهزًا لتنفيذه فورًا داخل ${ovRoom.arabicName} أو لتحريك الأسانسير:`
+                      : `Or pick a ready command to run instantly in ${ovRoom.name} or control the elevator:`}
                   </p>
                   <div className="space-y-1.5">
                     {alexaCmds.map((cmd) => {
                       const isElevator =
                         cmd.effect === 'elevator_1f' || cmd.effect === 'elevator_gf';
+                      const cmdLabel = voiceUiAr
+                        ? cmd.arabicLabel
+                        : cmd.englishLabel ?? cmd.phrase;
                       return (
                         <button
                           key={cmd.id}
                           type="button"
                           onClick={() => {
                             onExecuteAlexaCommand(ovRoom.id, cmd);
-                            setLastAlexaExecuted(cmd.arabicLabel);
+                            setLastAlexaExecuted(cmdLabel);
                           }}
                           className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
                             isElevator
@@ -1460,7 +1640,7 @@ export const KnxHud: React.FC<KnxHudProps> = ({
                         >
                           <div className="min-w-0">
                             <p className="truncate text-xs font-medium text-[#eef5f2]">
-                              {cmd.arabicLabel}
+                              {cmdLabel}
                             </p>
                             <p className="truncate font-mono text-[10px] text-[#a6c7c8]/90">
                               "{cmd.phrase}"
