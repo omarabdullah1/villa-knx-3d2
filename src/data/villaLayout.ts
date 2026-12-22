@@ -109,10 +109,10 @@ export const ROOM_BOUNDS: RoomBounds[] = [
     floor: 0,
     minX: -5.46,
     maxX: -1.09,
-    minZ: 1.15,
+    minZ: 1.95,
     maxZ: 4.85,
-    cameraPreset: { pos: [-2.9, 2.2, 1.5], lookAt: [-1.4, 1.05, 2.65] },
-    walkSpawn: [-2.85, 0, 2.0],
+    cameraPreset: { pos: [-2.9, 2.2, 2.25], lookAt: [-1.4, 1.05, 3.15] },
+    walkSpawn: [-2.85, 0, 2.35],
   },
   {
     id: 'staff_wing',
